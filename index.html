@@ -1,149 +1,147 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05080F">
-<title>Dealer Family — Полуночный павильон</title>
-<meta property="og:title" content="DEALER FAMILY">
-<meta property="og:description" content="Chillin’ out w Dealer Family and still ballin">
-<meta property="og:image" content="">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23CBE4FF'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Great+Vibes&family=JetBrains+Mono:wght@300;400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script src="data.js" defer></script>
-<script src="effects.js" defer></script>
-<script src="app.js" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030509">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>DEALER FAMILY · Midnight Pavilion</title>
+  <meta property="og:title" content="DEALER FAMILY · Midnight Pavilion">
+  <meta property="og:description" content="Chillin’ out w Dealer Family and still ballin">
+  <meta property="og:image" content="assets/bg/pavilion-poster.jpg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060A12'/%3E%3Cpath d='M16 5l7 11-7 11-7-11z' fill='none' stroke='%237CC4FF' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=JetBrains+Mono:wght@300;400;500&family=Manrope:wght@300;400;500;600&family=Unbounded:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/core.css">
+  <!-- Блоки 2–6: styles/dossier.css, code.css, alliance.css, lounge.css, vault.css -->
 </head>
 <body>
-<svg class="defs" aria-hidden="true">
-  <filter id="ink-edge"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>
-  <symbol id="flake" viewBox="-20 -20 40 40"><g id="arm"><path d="M0 0V-18M0-11l-5-5M0-11l5-5M0-5l-3-3M0-5l3-3"/></g><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/></symbol>
-</svg>
-<canvas id="smoke-canvas" aria-hidden="true"></canvas>
-<div id="film-grain" aria-hidden="true"><svg width="100%" height="100%"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg></div>
-<div id="toast" role="status" aria-live="polite"></div>
-<audio id="family-audio" preload="metadata" playsinline></audio>
-
-<div id="chrome" class="is-hidden">
-  <div class="chrome-id"><span>D·F // EST.2024</span><button type="button" id="seal-counter">✦ 0/5</button></div>
-  <button type="button" id="sound-toggle" aria-label="Звук"><i></i><i></i><i></i></button>
-  <nav id="nav-thread" aria-label="Главы">
-    <button class="nav-dot is-active" data-target="hero" data-label="Павильон" aria-label="Павильон"></button>
-    <button class="nav-dot" data-target="admins" data-label="Админы" aria-label="Админы"></button>
-    <button class="nav-dot" data-target="rules" data-label="Правила" aria-label="Правила"></button>
-    <button class="nav-dot" data-target="unions" data-label="Союзы" aria-label="Союзы"></button>
-    <button class="nav-dot" data-target="lounge" data-label="Ночь" aria-label="Ночь"></button>
-    <button class="nav-dot" data-target="archive" data-label="Архив" aria-label="Архив"></button>
-  </nav>
-</div>
-
-<div id="prologue">
-  <button id="seal-hold-btn" class="seal-hold-btn" type="button" aria-label="Удерживайте, чтобы войти">
-    <span class="seal-breath"></span><span class="seal-shockwave"></span>
-    <svg viewBox="0 0 128 128"><circle class="seal-track" r="54" cx="64" cy="64"/><circle class="seal-progress-ring" r="54" cx="64" cy="64" stroke-dasharray="339.29" stroke-dashoffset="339.29"/><use class="seal-flake" href="#flake" x="44" y="44" width="40" height="40"/></svg>
-  </button>
-  <p class="prologue-name">DEALER FAMILY</p>
-  <p class="prologue-hint">Удерживайте печать</p>
-  <div class="prologue-foot"><button type="button" id="enter-muted-btn">Войти без звука</button><p>при удержании включится ночной звук</p></div>
-</div>
-
-<main>
-<section id="hero" class="scene">
-  <div class="moon" data-parallax data-depth="0.15"></div>
-  <div class="kanji" data-parallax data-depth="0.22" aria-hidden="true">夜</div>
-  <svg class="branch" data-parallax data-depth="0.55" viewBox="0 0 300 200" aria-hidden="true">
-    <path class="wood" d="M-10 20C60 38 92 30 132 62s70 30 128 22M70 33c22 22 18 48 40 72M150 74c20-26 46-24 66-46M104 92l-30 30"/>
-    <g id="bloom"><circle cx="0" cy="-5" r="4"/><circle cx="5" cy="-1" r="4"/><circle cx="3" cy="5" r="4"/><circle cx="-3" cy="5" r="4"/><circle cx="-5" cy="-1" r="4"/></g>
-    <use href="#bloom" x="132" y="62"/><use href="#bloom" x="216" y="28"/><use href="#bloom" x="110" y="105"/><use href="#bloom" x="260" y="84"/><use href="#bloom" x="74" y="122"/>
-    <circle class="bud" cx="190" cy="54" r="3"/><circle class="bud" cx="96" cy="66" r="3"/>
-  </svg>
-  <svg class="pagoda" data-parallax data-depth="0.35" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path class="ridge" d="M0 230L60 180l50 35 70-65 80 70 60-45 80 60v65H0Z"/>
-    <path d="M278 40h4v34h-4ZM280 70l30 24q8 5 22 3-10 12-28 9h-4v24l16 12q9 6 26 4-12 13-30 10h-6v26l18 14q10 7 30 5-14 14-34 11h-6v28l16 40h-100l16-40v-28h-6q-20 3-34-11 20 2 30-5l18-14v-26h-6q-18 3-30-10 17 2 26-4l16-12v-24h-4q-18 3-28-9 14 2 22-3Z"/>
-  </svg>
-  <button class="secret-seal s1" data-seal="1" aria-label="Скрытая печать 1"><svg><use href="#flake"/></svg></button>
-  <div class="hero-copy">
-    <p class="stamp est">EST. 2024 · NOCTURNAL HOUSE</p>
-    <h1 class="script">Dealer</h1>
-    <p class="family">Family</p>
-    <p class="slogan">Chillin’ out w Dealer Family and still ballin</p>
-    <p class="coords">35°41'N · 139°41'E // ARCHIVE №01</p>
-    <button type="button" id="scroll-down-btn" class="ghost">Спуститься ниже ↓</button>
+  <div id="bg-stage" aria-hidden="true">
+    <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback poster="assets/bg/pavilion-poster.jpg" src="assets/bg/pavilion.mp4"></video>
+    <div class="bg-poster-fallback" id="bg-poster-fallback"></div>
+    <div class="bg-veil"></div>
   </div>
-  <span class="scroll-drop" aria-hidden="true"></span>
-</section>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div class="atmosphere-grid" aria-hidden="true"></div>
 
-<section id="admins" class="scene">
-  <span class="watermark script">Administration</span>
-  <header><p class="stamp">01 · ADMINISTRATION</p><h2>Хранители дома</h2><p>Нажмите на лепесток, чтобы раскрыть образ.</p></header>
-  <div class="fan-stage" id="fan-stage"></div><div class="fan-rivet"></div>
-</section>
-<div id="drawer-backdrop"></div>
-<aside id="admin-drawer" aria-hidden="true"><button type="button" id="drawer-close" class="x" aria-label="Закрыть">×</button><div id="drawer-content"></div></aside>
+  <main id="rooms-viewport">
+    <section class="room is-active" id="room-hall" data-room="hall">
+      <button class="secret-seal" type="button" data-seal="1" aria-label="Скрытая печать 1"><svg viewBox="0 0 18 18"><path d="M9 1l4 8-4 8-4-8zM1 9h16"/></svg></button>
+      <div class="hero" data-parallax data-depth="0.28">
+        <p class="hero-kicker"><i></i><b></b>EST. 2024 · MIDNIGHT PAVILION</p>
+        <h1 class="hero-wordmark">DEALER</h1>
+        <p class="hero-line"><span class="hero-sub">Family</span><span class="hanko" aria-hidden="true">夜</span></p>
+        <p class="hero-slogan">Chillin’ out w Dealer Family and still ballin</p>
+        <p class="hero-tech">HOUSE OF 1K+ · 2+ YEARS · VIP LOUNGE</p>
+      </div>
+      <nav class="portal-dock" aria-label="Комнаты">
+        <button class="portal-card" type="button" data-go-room="dossier">
+          <span class="portal-idx">01 · DOSSIER</span><span class="portal-arrow" aria-hidden="true">↗</span>
+          <span class="portal-name">Хранители</span>
+        </button>
+        <button class="portal-card" type="button" data-go-room="code">
+          <span class="portal-idx">02 · CODE</span><span class="portal-arrow" aria-hidden="true">↗</span>
+          <span class="portal-name">Кодекс</span>
+        </button>
+        <button class="portal-card" type="button" data-go-room="alliance">
+          <span class="portal-idx">03 · ALLIANCE</span><span class="portal-arrow" aria-hidden="true">↗</span>
+          <span class="portal-name">Союзы</span>
+        </button>
+        <button class="portal-card" type="button" data-go-room="lounge">
+          <span class="portal-idx">04 · LOUNGE</span><span class="portal-arrow" aria-hidden="true">↗</span>
+          <span class="portal-name">02:14 Ночь</span>
+        </button>
+        <button class="portal-card" type="button" data-go-room="vault">
+          <span class="portal-idx">05 · VAULT</span><span class="portal-arrow" aria-hidden="true">↗</span>
+          <span class="portal-name">Сейф · 2+ <span data-vault-mini>0/5</span></span>
+        </button>
+      </nav>
+    </section>
 
-<section id="rules" class="scene">
-  <canvas id="water-canvas" aria-hidden="true"></canvas>
-  <span class="watermark script">Rules</span>
-  <header><p class="stamp">02 · RULES</p><h2>Договорённости дома</h2></header>
-  <div class="rules-list" id="rules-list"></div>
-  <button class="secret-seal s3" data-seal="3" aria-label="Скрытая печать 3"><svg><use href="#flake"/></svg></button>
-</section>
+    <section class="room room--inner" id="room-dossier" data-room="dossier" aria-hidden="true">
+      <div class="room-scroll">
+        <header class="room-header"><p class="room-index">01 // ADMINISTRATION</p><h2>Хранители</h2><p class="room-sub">Те, кто держит дом после полуночи</p></header>
+        <div class="room-mount" id="mount-dossier">
+          <p>// Модуль комнаты подключается</p>
+          <button class="btn-line" type="button" data-go-room="hall">← Вернуться в Холл</button>
+        </div>
+      </div>
+    </section>
+    <section class="room room--inner" id="room-code" data-room="code" aria-hidden="true">
+      <div class="room-scroll">
+        <header class="room-header"><p class="room-index">02 // HOUSE RULES</p><h2>Кодекс</h2><p class="room-sub">Шесть договорённостей за общим столом</p></header>
+        <div class="room-mount" id="mount-code">
+          <p>// Модуль комнаты подключается</p>
+          <button class="btn-line" type="button" data-go-room="hall">← Вернуться в Холл</button>
+        </div>
+      </div>
+    </section>
+    <section class="room room--inner" id="room-alliance" data-room="alliance" aria-hidden="true">
+      <div class="room-scroll">
+        <header class="room-header"><p class="room-index">03 // UNIONS</p><h2>Союзы</h2><p class="room-sub">Дома, которым у нас открыта дверь</p></header>
+        <div class="room-mount" id="mount-alliance">
+          <p>// Модуль комнаты подключается</p>
+          <button class="btn-line" type="button" data-go-room="hall">← Вернуться в Холл</button>
+        </div>
+      </div>
+    </section>
+    <section class="room room--inner" id="room-lounge" data-room="lounge" aria-hidden="true">
+      <div class="room-scroll">
+        <header class="room-header"><p class="room-index">04 // AFTER HOURS</p><h2>02:14 Ночь</h2><p class="room-sub">Треки, записки и тихие разговоры</p></header>
+        <div class="room-mount" id="mount-lounge">
+          <p>// Модуль комнаты подключается</p>
+          <button class="btn-line" type="button" data-go-room="hall">← Вернуться в Холл</button>
+        </div>
+      </div>
+    </section>
+    <section class="room room--inner" id="room-vault" data-room="vault" aria-hidden="true">
+      <div class="room-scroll">
+        <header class="room-header"><p class="room-index">05 // ARCHIVE</p><h2>Сейф</h2><p class="room-sub">Пять печатей и хроника дома</p></header>
+        <div class="room-mount" id="mount-vault">
+          <p>// Модуль комнаты подключается</p>
+          <button class="btn-line" type="button" data-go-room="hall">← Вернуться в Холл</button>
+        </div>
+      </div>
+    </section>
+  </main>
 
-<section id="unions" class="scene">
-  <svg class="torii" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M140 30q60 12 120 0l-3 12q-57 9-114 0ZM155 56h90v6h-90ZM164 40h7v70h-7ZM229 40h7v70h-7ZM0 108q100-12 200 0t200-4v16H0Z"/></svg>
-  <svg class="corner-fan" viewBox="0 0 100 100" aria-hidden="true"><path d="M100 100L5 90Q8 40 40 12Q65-2 100 5ZM100 100L8 66M100 100L20 34M100 100L45 9M100 100L75 3"/></svg>
-  <canvas id="lanterns-canvas"></canvas>
-  <span class="watermark script">Unions</span>
-  <header><p class="stamp">03 · UNIONS</p><h2>Река союзов</h2><p>Коснитесь фонарика в небе, чтобы прочесть о семье.</p></header>
-  <div id="union-popup" class="corners"></div>
-  <button type="button" id="union-search-btn" class="ghost">⌕ Найти союз</button>
-</section>
-<div id="union-search-overlay"><button type="button" id="union-search-close" class="x" aria-label="Закрыть">×</button><input id="union-search-input" type="search" placeholder="Название семьи" aria-label="Поиск союза"><div id="union-search-results"></div></div>
-
-<section id="lounge" class="scene">
-  <span class="watermark script">Playlist</span>
-  <header><p class="stamp">04 · 02:14 NIGHT LOUNGE</p><h2>Музыка и память дома</h2></header>
-  <div class="vinyl-stage">
-    <canvas id="vinyl-wave-canvas" aria-hidden="true"></canvas>
-    <div class="vinyl-disc is-paused"><div class="vinyl-label"></div></div>
-    <svg class="vinyl-tonearm" viewBox="0 0 60 160" aria-hidden="true"><circle cx="44" cy="20" r="12"/><path d="M44 4V20Q46 90 18 134"/><rect x="10" y="130" width="12" height="20" rx="2" transform="rotate(30 16 140)"/></svg>
+  <header id="hud" class="is-hidden">
+    <div class="hud-left"><span id="hud-brand">D·F // 2024</span><button id="hud-back" type="button" data-go-room="hall" hidden>← ХОЛЛ</button></div>
+    <span id="hud-room-code" hidden></span>
+    <div class="hud-right">
+      <button id="hud-seals" type="button" data-go-room="vault" aria-label="Печати">✦ <span data-seals-count>0/5</span></button>
+      <button id="sound-toggle" class="is-muted" type="button" aria-label="Звук"><i></i><i></i><i></i></button>
+    </div>
+  </header>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="shoji-transition" aria-hidden="true">
+    <div class="shoji-door shoji-door--left"></div><div class="shoji-door shoji-door--right"></div>
+    <div class="shoji-flare"></div><span class="shoji-label">01 // DOSSIER</span>
   </div>
-  <div class="player-info"><div class="player-owner"></div><h3 class="player-title"></h3><p class="player-artist"></p><p class="player-reason"></p></div>
-  <div class="player-progress-wrap">
-    <div id="player-progress" role="slider" tabindex="0" aria-label="Перемотка"><div class="track"><div id="player-progress-fill"></div><div id="player-progress-thumb"></div></div></div>
-    <div class="times"><span id="player-current-time">0:00</span><span id="player-duration">0:00</span></div>
-    <p class="player-audio-hint" data-audio-hint aria-live="polite"></p>
-  </div>
-  <div class="player-controls">
-    <button id="btn-shuffle" aria-label="Перемешать"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4L17 7h4"/></svg></button>
-    <button id="btn-prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7Z"/></svg></button>
-    <button id="btn-play" aria-label="Играть"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7Z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-    <button id="btn-next" aria-label="Вперёд"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button>
-    <button id="btn-repeat" data-mode="off" aria-label="Повтор"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V6h16M7 21l-3-3 3-3M20 13v5H4"/></svg></button>
-  </div>
-  <div id="playlist-queue" class="playlist-queue" role="list"></div>
-  <p class="stamp lore">LOCAL LORE // ПЕРЕТАЩИТЕ ИЛИ ПЕРЕВЕРНИТЕ</p>
-  <div class="memo-table"></div>
-</section>
 
-<section id="archive" class="scene">
-  <span class="watermark script">Archive</span>
-  <header><p class="stamp">05 · SECRET ARCHIVE</p><h2>Зал для своих</h2></header>
-  <div id="archive-locked">
-    <div id="seal-slots"><button class="seal-slot" data-slot="1" aria-label="Печать 1"></button><button class="seal-slot" data-slot="2" aria-label="Печать 2"></button><button class="seal-slot" data-slot="3" aria-label="Печать 3"></button><button class="seal-slot" data-slot="4" aria-label="Печать 4"></button><button class="seal-slot" data-slot="5" aria-label="Печать 5"></button></div>
-    <p id="seal-hint-box" aria-live="polite"></p>
-    <button type="button" id="passphrase-toggle" class="ghost">Ввести кодовое слово</button>
-    <form id="passphrase-form" hidden><input id="passphrase-input" autocomplete="off" aria-label="Кодовое слово"><button class="ghost">Открыть</button><p id="passphrase-error" role="alert"></p></form>
+  <div id="prologue">
+    <span class="corners"></span>
+    <p class="stamp stamp--l">DEALER HOUSE // EST. 2024</p>
+    <p class="stamp stamp--r"><i></i>ACCESS · 02:14</p>
+    <div class="ritual">
+      <button id="seal-hold-btn" class="seal-hold-btn" type="button" aria-label="Удерживайте, чтобы войти">
+        <span class="seal-orbit"></span>
+        <svg viewBox="0 0 138 138" aria-hidden="true"><circle cx="69" cy="69" r="58"/><circle class="seal-progress-ring" cx="69" cy="69" r="58" stroke-dasharray="364.42" stroke-dashoffset="364.42"/></svg>
+        <span class="seal-core">夜</span><span class="seal-shockwave"></span>
+      </button>
+      <p class="prologue-name">DEALER FAMILY</p>
+      <p class="prologue-hint">Удерживайте печать · 1.2s</p>
+    </div>
+    <div class="prologue-foot"><button id="enter-muted-btn" type="button">Войти без звука</button><p>при удержании включится клубный звук 02:14</p></div>
   </div>
-  <div id="chronicle-content"><h3 class="script">Chronicle · 2+ Years</h3><div class="constellation"><svg id="constellation-svg" aria-hidden="true"></svg><ol id="constellation-list"></ol></div></div>
-  <footer>
-    <span class="footer-bg script" aria-hidden="true">Dealer</span>
-    <div class="footer-links"><a class="ghost corners" data-link="channel">Канал</a><a class="ghost corners" data-link="chat">Флудилка</a><a class="ghost corners" data-link="bot">Бот семьи</a></div>
-    <a id="author-credit">Crafted in midnight ink · ST★R</a>
-  </footer>
-</section>
-</main>
+  <div id="film-grain" aria-hidden="true"></div>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="data.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <!-- Блоки 2–6: <script src="js/dossier.js" defer></script> и т. д. -->
 </body>
 </html>
