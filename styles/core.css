@@ -21,8 +21,6 @@ button:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 .bg-veil{background:linear-gradient(0deg,var(--bg-void) 4%,rgba(3,5,9,.78) 30%,transparent 62%),linear-gradient(90deg,rgba(3,5,9,.62),transparent 58%)}
 .bg-veil::after{content:"";position:absolute;inset:0;background:#030509;opacity:.08;transition:opacity .6s var(--ease-silk)}
 .is-inner-room .bg-veil::after{opacity:.86}
-/* телефон в портрете: кадр занимает верх, чтобы влезли и шпиль, и луна */
-@media (max-aspect-ratio:3/4){#bg-video,.bg-poster-fallback{height:64%;object-position:61% 50%;background-position:61% 50%;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}}
 
 #fx-canvas{z-index:5;width:100%;pointer-events:none}
 .atmosphere-grid{z-index:10;pointer-events:none;background:linear-gradient(90deg,transparent calc(100% - 1px),rgba(200,217,236,.045) 0) 0 0/25% 100%}
@@ -39,13 +37,13 @@ button:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 .hero-kicker{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .hero-kicker i{width:28px;height:1px;background:var(--chrome-low)}
 .hero-kicker b,.stamp i{width:5px;height:5px;border-radius:50%;background:var(--ice);animation:pulse 2.4s ease-in-out infinite}
-.hero-wordmark{font:900 clamp(34px,11.4vw,132px)/.9 var(--display);letter-spacing:-.04em;width:max-content;max-width:100%;padding-right:.06em;color:transparent;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 150% 0/300% 100% no-repeat,linear-gradient(180deg,#FFF,#D9E8F8 28%,#6E8EB8 52%,#E8F2FF 68%,#3A5E94);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 24px rgba(29,78,216,.35));animation:glint 7s linear infinite}
+.hero-wordmark{font:900 clamp(34px,11.4vw,132px)/.9 var(--display);letter-spacing:-.04em;width:max-content;max-width:100%;padding-right:.06em;color:transparent;background:linear-gradient(105deg,transparent 47%,rgba(124,196,255,.9) 49%,#FFF 50%,rgba(124,196,255,.9) 51%,transparent 53%) 150% 0/300% 100% no-repeat,linear-gradient(180deg,#FFF,#D9E8F8 28%,#8FAACF 52%,#F0F7FF 70%,#B4CCE9);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 24px rgba(3,5,9,.65));animation:glint 7s linear infinite}
 .hero-line{display:flex;align-items:center;gap:14px}
 .hero-sub{font:italic 300 clamp(34px,8.8vw,76px)/1 var(--serif);color:#E4EEF9}
 .hanko{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line-strong);font:16px var(--kanji);color:var(--chrome-hi)}
 .hero-slogan{font:italic 400 clamp(17px,4.3vw,24px)/1.25 var(--serif);color:#C9DAEC;max-width:28ch;margin-top:8px}
 .hero-tech{font-size:9px;letter-spacing:.22em;opacity:.48;margin-top:10px}
-.secret-seal{position:absolute;top:calc(78px + var(--sat));right:calc(14px + var(--sar));width:44px;height:44px;display:grid;place-items:center}
+.secret-seal{position:absolute;top:44%;right:calc(14px + var(--sar));width:44px;height:44px;display:grid;place-items:center}
 .secret-seal svg{width:18px;height:18px;fill:none;stroke:var(--chrome-hi);stroke-width:1;opacity:.25;animation:shimmer 5s infinite}
 .secret-seal.is-found svg{opacity:1;stroke:var(--ice);filter:drop-shadow(0 0 6px var(--ice));animation:none}
 
@@ -138,7 +136,6 @@ button:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 #room-hall>*{flex-shrink:0}
 .hero-wordmark{font-size:clamp(34px,min(11.4vw,16vh),96px)}
 .hero-sub{font-size:36px}
-.secret-seal{top:calc(62px + var(--sat))}
 .ritual{padding-top:70px}
 }
 @keyframes kenburns{to{transform:scale(1.07)}}
@@ -151,3 +148,35 @@ button:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes shock{from{opacity:1}to{opacity:0;transform:scale(2)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+
+/* пролог закрывает павильон */
+#rooms-viewport{transition:opacity .9s var(--ease-silk),transform .9s var(--ease-silk)}
+.is-locked #rooms-viewport{opacity:0;transform:scale(1.03);pointer-events:none}
+/* порталы: лак × пропуск */
+.portal-card{overflow:hidden;border-top:1px solid rgba(244,248,255,.28);background:linear-gradient(180deg,rgba(20,32,54,.8),rgba(6,10,18,.72) 46%,rgba(3,5,9,.84))}
+.portal-card::before{top:0}
+.portal-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(200,217,236,.3) 50%,transparent 60%);transform:translateX(-110%)}
+.portal-card.is-glint::after{animation:sweep .5s var(--ease-silk)}
+.portal-kanji{position:absolute;right:6px;bottom:-6px;font:400 52px/1 var(--kanji);color:var(--chrome-hi);opacity:.055;pointer-events:none}
+.portal-card:last-child .portal-name{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vault-dots{display:flex;gap:5px;padding-right:3px}
+.vault-dots i{width:6px;height:6px;border:1px solid var(--chrome-low);transform:rotate(45deg)}
+.vault-dots i.is-on{background:#7CC4FF;border-color:#7CC4FF;box-shadow:0 0 6px var(--ice)}
+@keyframes sweep{to{transform:translateX(110%)}}
+
+/* портрет: кадр 16:9 целиком, края растворяет .bg-veil */
+@media (orientation:portrait),(max-aspect-ratio:4/5){
+:root{--vt:calc(env(safe-area-inset-top,0px) + 32px);--vid:56.25vw}
+#bg-stage{background:radial-gradient(ellipse 90% 42% at 50% 24%,rgba(18,52,108,.34),transparent 72%),var(--bg-void)}
+#bg-video,.bg-poster-fallback{position:absolute;top:var(--vt);left:0;right:auto;bottom:auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center;background-position:center}
+.is-video-fallback .bg-poster-fallback{animation:none}
+.bg-veil{background:radial-gradient(ellipse 90% 42% at 50% 24%,rgba(18,52,108,.2),transparent 72%),linear-gradient(180deg,var(--bg-void) var(--vt),rgba(3,5,9,.45) calc(var(--vt) + var(--vid)*.07),transparent calc(var(--vt) + var(--vid)*.17),transparent calc(var(--vt) + var(--vid)*.6),rgba(3,5,9,.6) calc(var(--vt) + var(--vid)*.8),var(--bg-void) calc(var(--vt) + var(--vid)))}
+#room-hall{justify-content:flex-start;overflow-y:auto;padding-top:calc(var(--vt) + var(--vid) - 28px)}
+#room-hall>*{flex-shrink:0}
+.hero{margin-top:clamp(0px,calc(12vh - 64px),56px);margin-bottom:auto}
+.secret-seal{top:calc(var(--sat) + 10px + 37.125vw);right:calc(4px + var(--sar))}
+}
+@media (orientation:portrait) and (max-height:620px){
+#room-hall{padding-top:calc(var(--vt) + var(--vid) - 56px)}
+.hero{margin-top:0}.hero-sub{font-size:34px}.hero-slogan{font-size:16px}
+}
