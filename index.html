@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles/core.css">
   <!-- Блоки 2–6: styles/dossier.css, code.css, alliance.css, lounge.css, vault.css -->
 </head>
-<body>
+<body class="is-locked">
   <div id="bg-stage" aria-hidden="true">
     <video id="bg-video" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback poster="assets/bg/pavilion-poster.jpg" src="assets/bg/pavilion.mp4"></video>
     <div class="bg-poster-fallback" id="bg-poster-fallback"></div>
@@ -40,22 +40,27 @@
         <button class="portal-card" type="button" data-go-room="dossier">
           <span class="portal-idx">01 · DOSSIER</span><span class="portal-arrow" aria-hidden="true">↗</span>
           <span class="portal-name">Хранители</span>
+          <span class="portal-kanji" aria-hidden="true">人</span>
         </button>
         <button class="portal-card" type="button" data-go-room="code">
           <span class="portal-idx">02 · CODE</span><span class="portal-arrow" aria-hidden="true">↗</span>
           <span class="portal-name">Кодекс</span>
+          <span class="portal-kanji" aria-hidden="true">掟</span>
         </button>
         <button class="portal-card" type="button" data-go-room="alliance">
           <span class="portal-idx">03 · ALLIANCE</span><span class="portal-arrow" aria-hidden="true">↗</span>
           <span class="portal-name">Союзы</span>
+          <span class="portal-kanji" aria-hidden="true">灯</span>
         </button>
         <button class="portal-card" type="button" data-go-room="lounge">
           <span class="portal-idx">04 · LOUNGE</span><span class="portal-arrow" aria-hidden="true">↗</span>
           <span class="portal-name">02:14 Ночь</span>
+          <span class="portal-kanji" aria-hidden="true">夜</span>
         </button>
         <button class="portal-card" type="button" data-go-room="vault">
           <span class="portal-idx">05 · VAULT</span><span class="portal-arrow" aria-hidden="true">↗</span>
-          <span class="portal-name">Сейф · 2+ <span data-vault-mini>0/5</span></span>
+          <span class="portal-name">Сейф · 2+ <span class="vault-dots" data-vault-dots aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+          <span class="portal-kanji" aria-hidden="true">蔵</span>
         </button>
       </nav>
     </section>
