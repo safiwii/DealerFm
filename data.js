@@ -1,71 +1,62 @@
-// TODO: заменить ответами команды — все имена, тексты и ссылки ниже демонстрационные
+// TODO: заменить демо-данные ответами команды
 (() => {
-const T = "https://t.me/";
-const A = (id, role, roleLabel, name, character, status, quote, bio, track, extra = {}) =>
-  ({ id, role, roleLabel, name, character, status, quote, bio, track, photos: [], telegram: "", hasSecretSeal: false, ...extra });
-const R = (roman, title, note) => ({ roman, title, note });
-const U = (id, name, note, tier) => ({ id, name, note, tier, link: T });
-// TODO: положить сжатые mp3 (96-128 kbps) в assets/audio/ и при желании квадратные обложки
-const P = (n, owner, ownerRole, title, artist, reason, accentHue) =>
-  ({ id: "t" + n, owner, ownerRole, title, artist, reason, duration: "3:00", src: `assets/audio/track-0${n}.mp3`, cover: "", accentHue });
-const M = (id, frontQuote, backAuthor, backContext, rotation, xPct, yPct, hasSecretSeal = false) =>
-  ({ id, frontQuote, backAuthor, backContext, rotation, xPct, yPct, hasSecretSeal });
+const room = (id, n, label, subtitle) => ({ id, code: `${n} // ${id.toUpperCase()}`, label, subtitle });
+const admin = (id, name, role, roleLabel, character, quote, bio, track, status = "active") =>
+  ({ id, name, role, roleLabel, character, status, photos: [], quote, bio, track, telegram: "https://t.me/", hasSecretSeal: id === "lera" });
 
 window.DEALER_DATA = {
   family: {
     name: "DEALER FAMILY", shortCode: "D·F", foundedYear: 2024,
-    slogan: "Chillin’ out w Dealer Family and still ballin",
-    passphrase: "ballin",
-    links: { channel: T, chat: T, bot: T + "Dealer", authorName: "ST★R", authorUrl: T },
-    optionalBg: { hero: "", ogImage: "" }
+    slogan: "Chillin’ out w Dealer Family and still ballin", passphrase: "ballin",
+    media: { bgVideo: "assets/bg/pavilion.mp4", bgPoster: "assets/bg/pavilion-poster.jpg" },
+    links: { channel: "https://t.me/", chat: "https://t.me/", bot: "https://t.me/Dealer", authorName: "ST★R", authorUrl: "https://t.me/" }
+  },
+  rooms: {
+    hall: room("hall", "00", "Холл", "Стол накрыт, дилер на месте"),
+    dossier: room("dossier", "01", "Хранители", "Те, кто держит дом после полуночи"),
+    code: room("code", "02", "Кодекс", "Шесть договорённостей за общим столом"),
+    alliance: room("alliance", "03", "Союзы", "Дома, которым у нас открыта дверь"),
+    lounge: room("lounge", "04", "02:14 Ночь", "Треки, записки и тихие разговоры"),
+    vault: room("vault", "05", "Сейф", "Пять печатей и хроника дома")
   },
   admins: [
-    A("sonya", "OWN", "Хозяйка дома", "Sonya", "Лунная госпожа", "active", "Дом там, где тебя ждут ночью.", "Держит курс семьи с первого дня.", "Blue Hour"),
-    A("nastya", "CHAT", "Голос флудилки", "Nastya", "Искра", "active", "Молчишь? Значит, налью чаю.", "Разгоняет чат и мирит спорщиков.", "Paper Smoke"),
-    A("marina", "UNION", "Дипломат", "Marina", "Речная лиса", "rest", "Союз начинается с «привет».", "Зажигает фонари для новых семей.", "Lantern Tide"),
-    A("lera", "INFO", "Летописец", "Lera", "Тушь и перо", "active", "Всё важное уже записано.", "Хранит даты, новости и чужие оговорки.", "Ink Letters", { hasSecretSeal: true }),
-    A("daiana", "INTER", "Хозяйка вечеров", "Daiana", "Серебряная тень", "rest", "Ещё один раунд — и спать.", "Придумывает ивенты и ночные игры.", "Chrome Rain")
+    admin("sonya", "Sonya", "OWN", "Хозяйка дома", "Дилер", "Раздаю карты, а не приказы.", "Держит дом и последнее слово.", "Midnight Deal"),
+    admin("nastya", "Nastya", "CHAT", "Чат", "Голос ночи", "Тишина в чате — не наш жанр.", "Бережёт атмосферу разговоров.", "Lacquer Talk"),
+    admin("marina", "Marina", "UNION", "Союзы", "Дипломат", "Друзей дома встречаем лично.", "Ведёт союзы и гостей.", "Open Doors", "rest"),
+    admin("lera", "Lera", "INFO", "Инфо", "Архивариус", "Всё записано. Почти всё.", "Отвечает за новости и хронику.", "Paper Moon"),
+    admin("daiana", "Daiana", "INTER", "Интерактивы", "Крупье", "Ставка сделана — играем.", "Придумывает игры и вечера.", "All In")
   ],
   rules: [
-    R("I", "Уважай тишину так же, как шум.", "Не все готовы болтать — это нормально."),
-    R("II", "Шутка хороша, пока смеются оба.", "Слово «стоп» закрывает тему."),
-    R("III", "Роль — маска, человек под ней настоящий.", "Конфликт персонажей не переносим в жизнь."),
-    R("IV", "Чужое личное остаётся чужим.", "Без пересылок и скриншотов без согласия."),
-    R("V", "Обиду несут админу, а не на публику.", "Выслушаем обе стороны спокойно."),
-    R("VI", "Уходишь отдыхать — скажи и возвращайся.", "Рест не стыден, место подождёт.")
-  ],
-  unions: [
-    U("u1", "Moonlit", "Поздние разговоры и общие игры.", "близкие"), U("u2", "Sakura Noir", "Весенние ивенты.", "близкие"),
-    U("u3", "Velvet Tide", "Музыкальные вечера.", "близкие"), U("u4", "Koi House", "Спокойный чат.", "союз"),
-    U("u5", "Silver Fang", "Квизы по пятницам.", "союз"), U("u6", "Nocturne", "Ночная смена.", "союз"),
-    U("u7", "Jade Smoke", "Мемы без расписания.", "союз"), U("u8", "Aurora", "Творческие конкурсы.", "союз"),
-    U("u9", "Kitsune", "Ролевые сюжеты.", "союз"), U("u10", "Frostbell", "Уютные войсы.", "новые"),
-    U("u11", "Hanabi", "Праздники каждый месяц.", "новые"), U("u12", "Onyx Club", "Стиль и коллажи.", "новые")
-  ],
+    ["I", "Уважай стол", "Спорить можно, унижать нельзя."],
+    ["II", "Без чужого", "Личное остаётся личным."],
+    ["III", "Не сливай", "Что было в доме, живёт в доме."],
+    ["IV", "Без спама", "Шуми красиво и по делу."],
+    ["V", "Бережно", "Видишь, что кому-то плохо, — позови админа."],
+    ["VI", "Still ballin", "Отдыхаем, но держим уровень."]
+  ].map(([roman, title, note]) => ({ roman, title, note })),
+  unions: ["Moon Court", "Cobalt Room", "Silver Koi", "Night Shift", "Velvet Ace", "Paper Fan", "Ice Lantern", "Black Lotus", "Chrome Tiger", "Quiet Storm", "Late Train", "North Gate"]
+    .map((name, i) => ({ id: `union-${i + 1}`, name, note: "Демо-союз дома", link: "https://t.me/", tier: i < 3 ? "inner" : "friend" })),
   playlist: [
-    P(1, "Sonya", "OWN", "Blue Hour", "Demo Artist", "Звучит как свет в окне после двух.", 208),
-    P(2, "Nastya", "CHAT", "Paper Smoke", "Demo Artist", "Под это флудилка пишет капсом.", 222),
-    P(3, "Marina", "UNION", "Lantern Tide", "Demo Artist", "Для гостей, которые остаются.", 196),
-    P(4, "Lera", "INFO", "Ink Letters", "Demo Artist", "Чтобы дописывать хронику.", 214),
-    P(5, "Daiana", "INTER", "Chrome Rain", "Demo Artist", "Финал любого ивента.", 202)
-  ],
+    ["Sonya", "OWN", "Midnight Deal", "С него начинается ночь"],
+    ["Nastya", "CHAT", "Lacquer Talk", "Под длинные разговоры"],
+    ["Marina", "UNION", "Open Doors", "Встречать гостей"],
+    ["Lera", "INFO", "Paper Moon", "Писать хронику"],
+    ["Daiana", "INTER", "All In", "Перед игрой"]
+  ].map(([owner, ownerRole, title, reason], i) => ({ id: `track-0${i + 1}`, owner, ownerRole, title, artist: "Demo Artist", reason, duration: "03:00", src: `assets/audio/track-0${i + 1}.mp3`, cover: "", accentHue: 205 + i * 6 })),
   memes: [
-    M("m1", "«Я на пять минут» — сказано три часа назад", "Nastya", "Флудилка, 2025", -7, 3, 5),
-    M("m2", "Кто съел мой рест?", "Daiana", "Ночной войс, 2025", 5, 46, 9),
-    M("m3", "Это не драма, это сюжет", "Marina", "Разбор ролки, 2026", -3, 22, 37, true),
-    M("m4", "Спать — для слабых. Спокойной ночи", "Sonya", "04:12, 2026", 6, 4, 62),
-    M("m5", "still ballin, даже в тапках", "Lera", "День семьи, 2026", -5, 48, 60)
-  ],
+    ["«Я на пять минут»", "Nastya", "сказано в 02:14"],
+    ["«Это не спам, это искусство»", "Daiana", "после сорока стикеров"],
+    ["«Сейчас всё оформлю»", "Lera", "за минуту до дедлайна"],
+    ["«Союз? Наливайте чай»", "Marina", "новым гостям"],
+    ["«Спать — для других домов»", "Sonya", "на рассвете"]
+  ].map(([frontQuote, backAuthor, backContext], i) => ({ id: `meme-${i + 1}`, frontQuote, backAuthor, backContext, hasSecretSeal: i === 2 })),
   timeline: [
-    { date: "2024 · начало", title: "Первый огонь", text: "Открылись двери павильона." },
-    { date: "2024 · зима", title: "Первый союз", text: "На реке появился чужой фонарь." },
-    { date: "2025 · лето", title: "500 гостей", text: "Дом перестал помещаться в один вечер." },
-    { date: "2026 · весна", title: "Два года", text: "Отметили войсом до рассвета." },
-    { date: "2026 · осень", title: "1000+", text: "Still ballin." }
-  ],
-  sealHints: [
-    "Там, где луна касается крыши.", "У хранителя записей есть сноска.", "Отражение прячется внизу тихой воды.",
-    "Один фонарь плывёт холодным.", "Переверни то, над чем смеялись."
-  ]
+    ["2024", "Первая раздача", "Дом открывает двери."],
+    ["2024 · осень", "Первые союзы", "За столом появляются гости."],
+    ["2025", "Ночной лаунж", "02:14 становится нашим временем."],
+    ["2026", "1K+", "Тысяча человек под одной луной."],
+    ["2026 · зима", "Павильон", "Дом получает свою вселенную."]
+  ].map(([date, title, text]) => ({ date, title, text })),
+  sealHints: { 1: "Ищи рядом с луной.", 2: "У того, кто всё записывает.", 3: "Переверни записку.", 4: "Назови слово, которым всё кончается.", 5: "Досмотри хронику до конца." }
 };
 })();
