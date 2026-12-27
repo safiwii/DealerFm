@@ -123,7 +123,11 @@ function startAmbient() {
   setInterval(() => { // один интервал на всю жизнь страницы
     if (ac.state !== 'running' || muted || ducked) return;
     if (nextBeat < ac.currentTime) nextBeat = ac.currentTime + .05;
-    for (; nextBeat < ac.currentTime + .25; nextBeat += 60 / 94) tone(56, .45, .5, 'sine', 48, nextBeat - ac.currentTime, sub);
+    for (; nextBeat < ac.currentTime + .25; nextBeat += 60 / 94) {
+      const at = nextBeat - ac.currentTime;
+      tone(56, .45, .5, 'sine', 48, at, sub);
+      tone(108, .28, .22, 'triangle', 96, at, sub); // тёплый обертон для динамиков
+    }
   }, 100);
 }
 function updateSoundUI() {
@@ -180,6 +184,8 @@ try { JSON.parse(read(SEALS) || '[]').forEach(n => { if ([1, 2, 3, 4, 5].include
 let archive = read(ARCHIVE) === '1', flashTimer = 0;
 function renderSeals() {
   $$('[data-seals-count], [data-vault-mini]').forEach(el => { el.textContent = `${found.size}/5`; });
+  $$('[data-vault-dots]').forEach(box => [...box.children].forEach((dot, i) => dot.classList.toggle('is-on', i < found.size)));
+  $$('.portal-card[data-go-room="vault"]').forEach(el => el.setAttribute('aria-label', `Сейф: найдено ${found.size} из 5`));
   $$('.secret-seal[data-seal]').forEach(el => el.classList.toggle('is-found', found.has(Number(el.dataset.seal))));
 }
 function unlockArchive(announce) {
@@ -309,7 +315,7 @@ function enter(silent) {
   cancelAnimationFrame(holdRaf); setHoldTension(0); sealBtn.classList.remove('is-holding');
   if (!silent) { triggerHaptic(28); ensureAudio(); playSfx('open'); startAmbient(); }
   playVideo(); FX.burstOutward(); FX.setIntensity('hall');
-  prologue.classList.add('is-unlocked');
+  prologue.classList.add('is-unlocked'); document.body.classList.remove('is-locked');
   setTimeout(() => { prologue.style.display = 'none'; prologue.setAttribute('aria-hidden', 'true'); }, 800);
   hud.classList.remove('is-hidden'); viewport.inert = false; updateSoundUI();
   const target = roomFromHash();
@@ -332,6 +338,11 @@ sealBtn.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ')
 ['contextmenu', 'selectstart'].forEach(n => sealBtn.addEventListener(n, e => e.preventDefault()));
 $('#enter-muted-btn').addEventListener('click', () => enter(true));
 soundBtn.addEventListener('click', toggleMute);
+document.addEventListener('pointerdown', e => { // стальной блик по пропуску
+  const card = e.target.closest('.portal-card');
+  if (!card) return;
+  card.classList.remove('is-glint'); void card.offsetWidth; card.classList.add('is-glint');
+}, { passive: true });
 // мобильные браузеры разрешают звук только на отпускании пальца
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(n => document.addEventListener(n, resume, true));
 document.addEventListener('click', e => { // capture: карточка под печатью не перевернётся
