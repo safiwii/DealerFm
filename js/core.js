@@ -51,6 +51,7 @@ function ensureAudio() {
     if (!AC) return null;
     try { ac = new AC(); } catch (e) { return null; }
     const comp = ac.createDynamicsCompressor();
+    [['threshold', -14], ['knee', 18], ['ratio', 4], ['attack', .005], ['release', .12]].forEach(([k, v]) => { comp[k].value = v; });
     master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(comp); comp.connect(ac.destination);
     duckGain = ac.createGain(); duckGain.gain.value = ducked ? 0 : 1; duckGain.connect(master);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -64,27 +65,54 @@ const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g
 function filter(type, f, to) { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.connect(to); return n; }
 function osc(type, f, to) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); return o; }
 function voice(src, env, t, dur, peak, out, offset) {
+  const end = t + Math.max(dur, .06);
   env.gain.setValueAtTime(.0001, t);
-  env.gain.exponentialRampToValueAtTime(peak, t + .008);
-  env.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  env.gain.linearRampToValueAtTime(peak, t + .012);
+  env.gain.exponentialRampToValueAtTime(.0001, end);
   env.connect(out);
   src.onended = () => { src.disconnect(); env.disconnect(); };
-  src.start(t, offset); src.stop(t + dur + .05);
+  src.start(t, offset); src.stop(end + .03);
 }
 function tone(f, dur, peak, type = 'sine', to = f, at = 0, out = master) {
   const t = ac.currentTime + at, env = gain(0), o = osc(type, f, env);
   o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
   voice(o, env, t, dur, peak, out, 0);
+  return o;
 }
-function hiss(dur, peak, type, f, to = f, at = 0) {
+function hiss(dur, peak, type, f, to = f, at = 0, out = master) {
   const t = ac.currentTime + at, env = gain(0), src = ac.createBufferSource(), flt = filter(type, f, env);
   src.buffer = noise; src.connect(flt);
   flt.frequency.setValueAtTime(f, t); flt.frequency.exponentialRampToValueAtTime(to, t + dur);
-  voice(src, env, t, dur, peak, master, Math.random() * .5);
+  voice(src, env, t, dur, peak, out, Math.random() * .5);
+  return src;
+}
+let bedDip = null, swish = null;
+function playShoji() {
+  const t = ac.currentTime;
+  let wait = 0;
+  if (swish && t < swish.end) { // гасим предыдущую дверь за 40ms
+    const p = swish.bus.gain;
+    p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + .04);
+    swish.nodes.forEach(n => { try { n.stop(t + .045); } catch (e) { /* уже остановлен */ } });
+    wait = .04;
+  }
+  const bus = gain(1, master);
+  const nodes = [
+    hiss(.3, .12, 'bandpass', 700, 2400, wait, bus),
+    tone(95, .2, .32, 'sine', 55, wait + .27, bus),
+    hiss(.06, .1, 'lowpass', 500, 300, wait + .28, bus)
+  ];
+  swish = { bus, nodes, end: t + wait + .55 };
+  setTimeout(() => bus.disconnect(), 1200);
+  if (bedDip) {
+    const p = bedDip.gain;
+    p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
+    p.linearRampToValueAtTime(.77, t + .04); p.setValueAtTime(.77, t + .35); p.linearRampToValueAtTime(1, t + .5);
+  }
 }
 const SFX = {
   open() { tone(90, 1.1, .6, 'sine', 34); tone(1480, 1.4, .04, 'triangle', 1460, .05); tone(2217, 1.2, .025, 'sine', 2200, .08); hiss(1.2, .05, 'highpass', 2500, 6000, .05); },
-  shoji() { hiss(.32, .12, 'bandpass', 700, 2400); tone(95, .18, .35, 'sine', 55, .3); hiss(.03, .12, 'lowpass', 500, 300, .31); },
+  shoji() { playShoji(); },
   click() { hiss(.025, .18, 'highpass', 2800); },
   card() { hiss(.07, .25, 'bandpass', 3600, 1600); },
   water() { tone(220, .35, .25, 'sine', 70); },
@@ -109,7 +137,8 @@ function setHoldTension(v) {
 function startAmbient() {
   if (muted || !ensureAudio() || ambient) return;
   ambient = true;
-  const bed = gain(0, duckGain), t = ac.currentTime;
+  bedDip = gain(1, duckGain); // отдельный узел: не спорит с duckAmbient
+  const bed = gain(0, bedDip), t = ac.currentTime;
   bed.gain.setValueAtTime(0, t); bed.gain.linearRampToValueAtTime(1, t + 3);
   const pad = filter('lowpass', 260, bed);
   const depth = gain(90); depth.connect(pad.frequency); osc('sine', .05, depth).start();
@@ -257,34 +286,40 @@ function goTo(id, opts = {}) {
   if (!opts.skipHash) syncHistory(id);
   if (opts.instant) { swap(id); return true; }
   busy = true;
-  const doors = $$('.shoji-door'), label = $('.shoji-label'), timers = [];
+  const label = $('.shoji-label'), timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  let swapped = false;
-  const change = () => {
-    if (swapped) return;
-    swapped = true;
-    try { swap(id); } finally {
-      doors.forEach(d => { d.style.transitionDuration = '520ms'; });
-      shoji.classList.remove('is-closed');
+  let swapped = false, opened = false;
+  const change = () => { if (!swapped) { swapped = true; swap(id); } };
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    try { change(); } finally {
+      shoji.classList.remove('is-closed', 'is-labeled', 'is-flaring');
+      $('#room-' + id).classList.add('is-entering');
     }
   };
   const finish = () => {
     if (!busy) return;
     timers.forEach(clearTimeout);
-    change();
-    shoji.classList.remove('is-closed', 'is-flaring');
+    open();
+    $$('.room.is-entering').forEach(r => r.classList.remove('is-entering'));
     busy = false;
     const next = pending; pending = null;
     if (next) goTo(next.id, next.opts);
   };
-  later(finish, 1150); // страховка ставится первой
+  later(finish, 1600); // страховка
   playSfx('shoji');
-  label.textContent = code(id); label.style.transitionDelay = '200ms';
-  doors.forEach(d => { d.style.transitionDuration = '320ms'; });
+  label.textContent = code(id);
   shoji.classList.add('is-closed');
-  later(() => { shoji.classList.add('is-flaring'); FX.flashSeam(); }, 320);
-  later(change, 420);
-  later(finish, 940);
+  // каждый шаг отсчитывается от предыдущего, чтобы лаг не менял порядок
+  later(() => {
+    shoji.classList.add('is-flaring', 'is-labeled');
+    change();
+    later(() => {
+      shoji.classList.remove('is-flaring', 'is-labeled');
+      later(() => { open(); later(finish, 520); }, 140);
+    }, 320);
+  }, 310);
   return true;
 }
 function syncFromLocation() { if (entered) goTo(roomFromHash(), { skipHash: true }); }
