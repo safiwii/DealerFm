@@ -6,7 +6,7 @@ const admin = (id, name, role, roleLabel, character, quote, bio, track, status =
 
 window.DEALER_DATA = {
   family: {
-    name: "DEALER FAMILY", shortCode: "D·F", foundedYear: 2024,
+    name: "DEALER FAMILY", shortCode: "D·F", foundedYear: 2022,
     slogan: "Chillin’ out w Dealer Family and still ballin", passphrase: "ballin",
     media: { bgVideo: "assets/bg/pavilion.mp4", bgPoster: "assets/bg/pavilion-poster.jpg" },
     links: { channel: "https://t.me/", chat: "https://t.me/", bot: "https://t.me/Dealer", authorName: "ST★R", authorUrl: "https://t.me/" }
@@ -51,11 +51,11 @@ window.DEALER_DATA = {
     ["«Спать — для других домов»", "Sonya", "на рассвете"]
   ].map(([frontQuote, backAuthor, backContext], i) => ({ id: `meme-${i + 1}`, frontQuote, backAuthor, backContext, hasSecretSeal: i === 2 })),
   timeline: [
-    ["2024", "Первая раздача", "Дом открывает двери."],
-    ["2024 · осень", "Первые союзы", "За столом появляются гости."],
-    ["2025", "Ночной лаунж", "02:14 становится нашим временем."],
-    ["2026", "1K+", "Тысяча человек под одной луной."],
-    ["2026 · зима", "Павильон", "Дом получает свою вселенную."]
+    ["2022", "Первая раздача", "Дом открывает двери."],
+    ["2023", "Первые союзы", "За столом появляются гости."],
+    ["2024", "Ночной лаунж", "02:14 становится нашим временем."],
+    ["2025", "1K+", "Тысяча человек под одной луной."],
+    ["2026", "Павильон", "Дом получает свою вселенную."]
   ].map(([date, title, text]) => ({ date, title, text })),
   sealHints: { 1: "Ищи рядом с луной.", 2: "У того, кто всё записывает.", 3: "Переверни записку.", 4: "Назови слово, которым всё кончается.", 5: "Досмотри хронику до конца." }
 };
