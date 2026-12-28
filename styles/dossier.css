@@ -6,40 +6,29 @@
 #mount-dossier p{margin:0}
 
 .dossier-shell{max-width:1120px;margin:0 auto;padding:6px 16px calc(32px + env(safe-area-inset-bottom));overflow-x:hidden;overflow-x:clip}
-.dossier-meta-bar{display:flex;align-items:center;gap:10px;min-height:24px;font:400 9.5px var(--mono);letter-spacing:.16em;color:var(--chrome-mid)}
+.dossier-meta-bar{display:flex;align-items:center;gap:8px;min-height:24px;font:400 9.5px var(--mono);letter-spacing:.16em;color:var(--chrome-mid)}
 .dossier-counter{font-variant-numeric:tabular-nums;white-space:nowrap}
 .dossier-inspect-dots{display:flex;gap:4px}
 .dossier-inspect-dots>*{width:14px;height:2px;background:var(--steel-dim);transition:background .4s}
 .dossier-inspect-dots>.is-seen{background:var(--chrome-mid)}
-.dossier-hint{margin-left:auto;font-size:8.5px;color:var(--chrome-low);white-space:nowrap}
 .dossier-stage{position:relative;overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin-top:6px}
 .dossier-spotlight{position:absolute;left:50%;top:46%;width:min(640px,130%);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,var(--cobalt-glow),transparent);opacity:.42;pointer-events:none;animation:dossier-breathe 7s ease-in-out infinite alternate}
 
 /* веер: мобайл */
 .dealer-hand{--cw:min(72vw,268px);position:relative;width:100%;height:clamp(390px,56vh,456px);perspective:1200px}
-.dealer-card{--s:clamp(-1,var(--offset,0),1);--lit:max(.28,calc(1 - var(--abs-offset,0) * .44));position:absolute;left:50%;top:18px;width:var(--cw);aspect-ratio:3/4.35;perspective:1200px;cursor:pointer;z-index:calc(10 - var(--abs-offset,0));opacity:clamp(0,calc(3 - var(--abs-offset,0)),1);transform:translate(calc(-50% + var(--s) * 46% + (var(--offset,0) - var(--s)) * 10%),calc(var(--abs-offset,0) * 10px)) rotate(calc(var(--s) * 11deg + (var(--offset,0) - var(--s)) * 8deg)) scale(calc(1 - min(var(--abs-offset,0),1) * .04 - var(--abs-offset,0) * .1));transition:transform .68s var(--ease-silk),opacity .68s var(--ease-silk)}
-.dealer-card.is-active{--lit:1;z-index:20}
-.dealer-card.is-far{pointer-events:none}
-.dealer-hand.is-dealing .dealer-card{transform:translate(-50%,16px) rotate(calc((var(--i,0) - 2) * 1.6deg)) scale(.92);opacity:.7;transition:none}
 .dealer-hand.is-dealt .dealer-card{transition-delay:var(--deal-delay,0ms)}
 
 /* 3D: без overflow и filter на inner */
-.dealer-card-inner{position:absolute;inset:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;transition:transform .68s var(--ease-silk)}
-.dealer-card.is-active .dealer-card-inner{transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
-.dealer-card-inner.is-flipped{transform:rotateY(180deg)}
-.dealer-card.is-active .dealer-card-inner.is-flipped{transform:rotateX(var(--tilt-x,0deg)) rotateY(calc(180deg + var(--tilt-y,0deg)))}
 .dealer-face{position:absolute;inset:0;overflow:hidden;border-radius:6px;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:linear-gradient(160deg,var(--bg-ink),var(--bg-lacquer) 44%,var(--bg-void));border:1px solid rgba(200,217,236,.18);border-top-color:rgba(244,248,255,.38);box-shadow:0 14px 34px -14px rgba(0,0,0,.85)}
 .dealer-face--front{transform:rotateY(0deg) translateZ(1px)}
 .dealer-face--back{transform:rotateY(180deg) translateZ(1px);pointer-events:none}
 .is-flipped .dealer-face--front{pointer-events:none}
 .is-flipped .dealer-face--back{pointer-events:auto}
-/* затемнение слоем, а не прозрачностью карты: соседи не просвечивают друг сквозь друга */
-.dealer-face::after{content:"";position:absolute;inset:0;z-index:8;background:var(--bg-void);opacity:calc(1 - var(--lit));pointer-events:none;transition:opacity .68s}
 .dealer-card.is-active .dealer-face{border-top-color:var(--chrome-hi);box-shadow:0 30px 60px -16px rgba(0,0,0,.9),0 0 40px -18px var(--cobalt-glow)}
 
 /* арт и фото */
 .card-artwork,.card-engraving,.card-photo,.card-foil,.card-rim{position:absolute;inset:0}
-.card-photo{width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:grayscale(1) contrast(1.18) brightness(.92);transition:filter .6s}
+.card-photo{width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:grayscale(1) contrast(1.18) brightness(.92);transition:filter .6s}
 .dealer-card.is-active .card-photo{filter:grayscale(.22) contrast(1.14) brightness(.96)}
 .card-artwork::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(3,5,9,.72) 78%,var(--bg-void));pointer-events:none}
 .card-engraving{overflow:hidden;background:linear-gradient(160deg,var(--bg-ink),var(--bg-lacquer) 46%,var(--bg-void))}
@@ -77,18 +66,12 @@
 .dealer-card.is-active .card-bottom .card-flip-trigger{visibility:visible}
 
 /* оборот: пропуск без скролла */
-.dealer-card .dealer-face--back{display:flex;flex-direction:column;gap:7px;padding:22px 14px 6px}
 .pass-notch{position:absolute;left:50%;top:8px;width:38px;height:7px;margin-left:-19px;border-radius:4px;background:var(--bg-void);border:1px solid var(--line-strong)}
 .dealer-card .pass-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:5px;border-bottom:1px solid var(--line);font:400 8px var(--mono);letter-spacing:.16em;color:var(--chrome-low)}
 .pass-kanji-seal{display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--line-strong);font:13px var(--kanji);color:var(--chrome-hi)}
 .dealer-card .pass-identity{display:grid;gap:2px;font:400 8.5px var(--mono);letter-spacing:.14em}
 .dealer-card .pass-identity .card-name{font-size:17px;letter-spacing:0}
 .dealer-card .pass-identity .card-character{padding:0;border:0;font-size:14px;letter-spacing:0}
-.dealer-card .pass-quote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;flex-shrink:0;padding-left:8px;border-left:1px solid var(--chrome-low);font:italic 400 14.5px/1.3 var(--serif);color:var(--chrome-mid)}
-.dealer-card .pass-track{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:400 9px var(--mono);color:var(--chrome-mid)}
-.pass-track svg{flex:none;width:34px;height:12px;fill:none;stroke:var(--ice);stroke-width:1px}
-.pass-track span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.pass-actions{display:grid;grid-template-columns:1fr 44px;gap:6px;margin-top:auto}
 .dealer-card .pass-expand-btn{min-width:0;background:linear-gradient(var(--chrome-hi),var(--chrome-mid) 52%,var(--chrome-low));color:var(--bg-void);font:600 9.5px var(--ui);letter-spacing:.1em}
 .dealer-card .pass-unflip-btn{border:1px solid var(--line-strong);color:var(--chrome-hi)}
 .dealer-card .pass-footer{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -118,7 +101,7 @@
 .inspect-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 18px calc(24px + env(safe-area-inset-bottom))}
 .inspect-close{position:absolute;z-index:5;top:22px;right:24px;width:40px;height:40px;border:1px solid var(--line-strong);background:var(--surface-solid);color:var(--chrome-hi)}
 .inspect-media{position:relative;overflow:hidden;width:100%;aspect-ratio:4/5;max-height:calc(var(--app-vh,1vh) * 44);border-radius:6px;background:var(--bg-ink)}
-.inspect-media>img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:grayscale(.22) contrast(1.14)}
+.inspect-media>img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:grayscale(.22) contrast(1.14)}
 .inspect-media .engraving-kanji{font-size:230px}
 .inspect-media .engraving-emblem{width:auto;height:44%}
 .inspect-gallery-bars{position:absolute;z-index:3;left:12px;right:60px;top:10px;display:flex;gap:4px}
@@ -136,17 +119,86 @@
 .inspect-bio{margin-top:18px;font-size:14.5px;line-height:1.65}
 .inspect-track{display:grid;gap:7px;margin-top:20px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
 .inspect-track-label{font:400 9px var(--mono);letter-spacing:.22em;color:var(--chrome-low)}
-.inspect-track svg{width:100%;height:16px;fill:none;stroke:var(--ice);stroke-width:1px;opacity:.7}
 .inspect-tg-btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;text-decoration:none;font:600 11px var(--ui);letter-spacing:.18em;color:var(--chrome-hi)}
 .inspect-footer{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:18px;font:400 8.5px var(--mono);letter-spacing:.16em;color:var(--chrome-low)}
 
+.dossier-meta-left{display:flex;align-items:center;gap:8px;min-width:0}
+.dossier-hint{margin-left:auto;flex-shrink:0;white-space:nowrap;font-size:8.5px;letter-spacing:.08em;color:var(--chrome-low)}
+.hint-narrow{display:none}
+.dossier-series{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-top:6px;font:400 8.5px var(--mono);letter-spacing:.12em;color:var(--chrome-low)}
+.dossier-series b{font:700 11px var(--display);letter-spacing:.08em;color:var(--chrome-hi)}
+.dossier-series i{font-style:normal;color:var(--ice)}
+
+/* веер и 3D: на карте и inner нет opacity, filter и overflow */
+.dealer-card{--s:clamp(-1,var(--offset,0),1);--dim-opacity:min(.72,calc(var(--abs-offset,0) * .44));position:absolute;left:50%;top:18px;width:var(--cw);aspect-ratio:3/4.35;perspective:1200px;cursor:pointer;z-index:calc(10 - var(--abs-offset,0));transform:translate(calc(-50% + var(--s) * 46% + (var(--offset,0) - var(--s)) * 10%),calc(var(--abs-offset,0) * 10px)) rotate(calc(var(--s) * 11deg + (var(--offset,0) - var(--s)) * 8deg)) scale(calc(1 - min(var(--abs-offset,0),1) * .04 - var(--abs-offset,0) * .1));transition:transform .68s var(--ease-silk),visibility .68s}
+.dealer-card.is-active{z-index:20}
+.dealer-card.is-far{visibility:hidden;pointer-events:none}
+.dealer-hand.is-dealing .dealer-card{--dim-opacity:.3;visibility:visible;transform:translate(-50%,16px) rotate(calc((var(--i,0) - 2) * 1.6deg)) scale(.92);transition:none}
+.dealer-card-inner{position:absolute;inset:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform 660ms var(--ease-silk);will-change:transform}
+.dealer-card-inner.is-flipped{transform:rotateY(180deg)}
+@media (hover:hover) and (pointer:fine){
+.dealer-card.is-active .dealer-card-inner{transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
+.dealer-card.is-active .dealer-card-inner.is-flipped{transform:rotateX(var(--tilt-x,0deg)) rotateY(calc(180deg + var(--tilt-y,0deg)))}
+}
+.card-dim-overlay{position:absolute;inset:0;z-index:8;background:#030509;opacity:var(--dim-opacity,0);pointer-events:none;transition:opacity 420ms var(--ease-silk)}
+.card-foil::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;opacity:0;background:linear-gradient(90deg,transparent,rgba(244,248,255,.16),transparent);transform:translateX(-160%) skewX(-18deg)}
+.dealer-card.is-active .card-foil::after{animation:cardSheen 7s ease-in-out infinite}
+@keyframes cardSheen{0%,72%{opacity:0;transform:translateX(-160%) skewX(-18deg)}76%,88%{opacity:1}92%,100%{opacity:0;transform:translateX(360%) skewX(-18deg)}}
+
+/* оборот: VIP-пропуск */
+.dealer-card .dealer-face--back{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:20px 15px 6px}
+.pass-frame{position:absolute;inset:6px;border:1px solid var(--line);pointer-events:none}
+.pass-frame::before,.pass-frame::after{content:"";position:absolute;width:9px;height:9px;border:solid var(--chrome-mid)}
+.pass-frame::before{left:-2px;top:-2px;border-width:1px 0 0 1px}
+.pass-frame::after{right:-2px;bottom:-2px;border-width:0 1px 1px 0}
+.pass-watermark{position:absolute;right:-4%;top:24%;font:calc(var(--cw) * .7)/1 var(--kanji);color:var(--chrome-hi);opacity:.045;pointer-events:none}
+.dealer-face--back .engraving-halftone{width:44%;height:22%;opacity:.5}
+.dealer-card .pass-passport{display:grid;gap:2px;font:400 11px/1.35 var(--ui);color:var(--chrome-mid)}
+.pass-passport b{margin-bottom:2px;font:500 8.5px var(--mono);letter-spacing:.2em;color:var(--ice)}
+.pass-divider{display:flex;align-items:center;gap:8px;font:400 7.5px var(--mono);letter-spacing:.18em;color:var(--chrome-low);white-space:nowrap}
+.pass-divider::before,.pass-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.dealer-card .pass-track{display:flex;align-items:center;justify-content:space-between;gap:8px;font:400 9px var(--mono);color:var(--chrome-hi)}
+.pass-track-text{display:grid;gap:2px;min-width:0}
+.pass-track-text span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.track-tag{font:400 7.5px var(--mono);letter-spacing:.14em;color:var(--ice)}
+.eq{display:block;flex:none;height:16px;fill:var(--chrome-low);stroke:none}
+.eq .is-peak{fill:var(--ice)}
+.pass-actions{display:grid;grid-template-columns:1fr 44px;gap:6px}
+.inspect-track .eq{width:100%}
+.inspect-track .track-tag{justify-self:start;padding:3px 6px;border:1px solid var(--line-strong)}
+
+/* пять граней */
+.engraving-emblem *{vector-effect:non-scaling-stroke;stroke-width:1.2px}
+[data-archetype="sovereign"]{--edge:#FFF;--glow:rgba(200,217,236,.22)}
+[data-archetype="pulse"]{--edge:rgba(124,196,255,.7);--glow:rgba(29,78,216,.42);--foot:var(--bg-cobalt)}
+[data-archetype="envoy"]{--edge:var(--chrome-mid);--glow:rgba(124,147,176,.3)}
+[data-archetype="archive"]{--edge:var(--chrome-low);--glow:rgba(124,196,255,.16)}
+[data-archetype="spark"]{--edge:#FFF;--glow:rgba(124,196,255,.34)}
+.dealer-card[data-archetype] .dealer-face{border-top-color:var(--edge)}
+.dealer-card[data-archetype="spark"] .dealer-face{border-top-width:2px}
+.dealer-card[data-archetype] .card-bottom{background:linear-gradient(transparent,rgba(3,5,9,.9) 42%,var(--foot,var(--bg-void)))}
+.dealer-card[data-archetype="sovereign"] .card-rim{background:linear-gradient(180deg,rgba(244,248,255,.18),transparent 22%)}
+.dealer-card[data-archetype="envoy"] .card-rim{background:linear-gradient(118deg,transparent 43%,rgba(200,217,236,.22) 45%,transparent 47%,transparent 53%,rgba(200,217,236,.12) 55%,transparent 57%)}
+.dealer-card[data-archetype="envoy"] .engraving-frame::before{border-color:var(--line-strong)}
+.dealer-card[data-archetype="spark"] .card-rim{background:linear-gradient(64deg,transparent 36%,rgba(124,196,255,.24) 50%,transparent 58%)}
+.inspect-sheet[data-archetype]{border-color:var(--edge)}
+.inspect-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(225deg,var(--glow),transparent 42%),linear-gradient(transparent 64%,rgba(3,5,9,.8))}
+.inspect-media .engraving-frame{top:56px}
+.inspect-series{margin-top:16px;font:500 9px var(--mono);letter-spacing:.16em;color:var(--chrome-low)}
+.inspect-footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media (min-width:768px){
+.dealer-card{--dim-opacity:min(.44,calc(var(--abs-offset,0) * .145));top:30px;transform:translate(calc(-50% + var(--offset,0) * var(--step) + var(--s) * 44px),calc(var(--abs-offset,0) * 16px)) rotate(calc(var(--offset,0) * 11deg))}
+.dealer-card.is-far{visibility:visible;pointer-events:auto}
+}
+@media (max-width:379px){
+.hint-wide{display:none}
+.hint-narrow{display:inline}
+}
+
 /* широкий веер */
 @media (min-width:768px){
-.dossier-hint{font-size:9px}
 .dealer-hand{--cw:clamp(210px,21vw,258px);--step:clamp(40px,5.6vw,76px);height:clamp(460px,60vh,540px)}
-.dealer-card{--lit:max(.56,calc(1 - var(--abs-offset,0) * .145));top:30px;opacity:1;transform:translate(calc(-50% + var(--offset,0) * var(--step) + var(--s) * 44px),calc(var(--abs-offset,0) * 16px)) rotate(calc(var(--offset,0) * 11deg))}
 .dealer-card.is-active{transform:translate(-50%,-14px) scale(1.06)}
-.dealer-card.is-far{pointer-events:auto}
 }
 @media (min-width:820px){
 .inspect-sheet{top:0;left:auto;width:min(460px,44vw);max-height:none;border-top:0;border-left:1px solid var(--line-strong);border-radius:0;transform:translateX(102%)}
@@ -155,12 +207,10 @@
 }
 @media (max-width:379px){
 .dossier-shell{padding-left:10px;padding-right:10px}
-.dossier-hint{display:none}
 .dossier-rail .rail-tab{font-size:9px;letter-spacing:.04em}
 }
 @media (max-width:359px),(max-height:640px){
 .dealer-card .dealer-face--back{gap:5px}
-.dealer-card .pass-quote{-webkit-line-clamp:2}
 .dealer-card .pass-identity .card-name{font-size:15px}
 }
 @media (max-height:640px){
@@ -173,7 +223,14 @@
 }
 @media (prefers-reduced-motion:reduce){
 .dossier-spotlight{animation:none}
-.dealer-card{transition:opacity .2s linear!important;transition-delay:0s!important}
-.dealer-card-inner{--tilt-x:0deg!important;--tilt-y:0deg!important;transition:none!important}
 }
 @keyframes dossier-breathe{to{opacity:.3}}
+
+@media (prefers-reduced-motion:reduce){
+.dealer-card{transition:none!important}
+.dealer-card .dealer-card-inner{transform:none!important;transform-style:flat;transition:none!important}
+.dealer-face{transform:none!important;-webkit-backface-visibility:visible;backface-visibility:visible;transition:opacity .25s linear!important}
+.dealer-face--back{opacity:0}
+.is-flipped .dealer-face--front{opacity:0}
+.is-flipped .dealer-face--back{opacity:1}
+}
