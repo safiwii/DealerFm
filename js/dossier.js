@@ -51,13 +51,22 @@ function normalizeMediaSrc(src) {
   return /^https?:\/\//i.test(s) ? normalizeUrl(s) : '';
 }
 const photosOf = a => (Array.isArray(a.photos) ? a.photos : []).map(normalizeMediaSrc).filter(Boolean);
-function addPhoto(box, src, alt, onFail) {
+function makePortrait(src) {
   const img = new Image();
-  img.className = 'card-photo'; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
-  img.style.cssText = 'opacity:0;transition:opacity .4s,filter .6s';
-  img.addEventListener('load', () => { img.style.opacity = '1'; }, { once: true });
-  img.addEventListener('error', () => { img.remove(); if (onFail) onFail(); }, { once: true }); // под ним остаётся гравюра
-  img.src = src; box.appendChild(img);
+  img.className = 'card-photo'; img.loading = 'eager'; img.decoding = 'sync'; img.draggable = false;
+  img.addEventListener('error', () => { img.bad = true; if (img.onBad) img.onBad(); });
+  img.src = src;
+  if (img.decode) img.decode().catch(() => {});
+  return img;
+}
+const portraits = new Map(); // готовые кадры для досье
+const portrait = src => portraits.get(src) || portraits.set(src, makePortrait(src)).get(src);
+function addPhoto(box, img, alt, onFail) {
+  const fail = () => { img.remove(); box.classList.remove('has-img'); if (onFail) onFail(); };
+  img.alt = alt;
+  if (img.bad) return fail();
+  img.onBad = fail;
+  box.classList.add('has-img'); box.appendChild(img); // гравюра скрыта, пока фото не дало error
 }
 
 /* штрихкод: детерминированный узор из роли и номера */
@@ -81,7 +90,7 @@ const cardHtml = (a, i) => {
   const r = roleOf(a, i), no = pad(i + 1), bars = `<span class="card-barcode" data-bars="${i}">`;
   const name = `<span class="card-name">${esc(a.name)}</span>`;
   const glint = '<span class="card-flip-glint"></span>';
-  return `<article class="dealer-card" data-index="${i}" data-archetype="${esc(a.archetype)}" style="--i:${i};--deal-delay:${i * 60}ms" aria-label="${esc(a.name)}, ${esc(a.role)}"><div class="dealer-card-inner">
+  return `<article class="dealer-card" data-index="${i}" data-archetype="${esc(a.archetype)}" data-admin="${esc(a.id)}" style="--i:${i};--deal-delay:${i * 60}ms" aria-label="${esc(a.name)}, ${esc(a.role)}"><div class="dealer-card-inner">
 <div class="dealer-face dealer-face--front"><div class="card-artwork">${engraving(r, a)}</div><div class="card-foil"></div><div class="card-rim"></div>
 <div class="card-top"><span class="card-daiji"><b>${r.daiji}</b><span>${no} / ${esc(a.role)}</span></span>${status(a)}</div>
 <div class="card-bottom"><span class="card-role-label">${esc(a.roleLabel)}</span>${name}<span class="card-character">${esc(a.character)} · ${esc(a.shadeTitle)}</span>${bars}${esc(a.edition)}</span><button class="card-flip-trigger" type="button">ПРОПУСК ↻</button></div>${glint}<div class="card-dim-overlay"></div></div>
@@ -108,7 +117,7 @@ rail.style.gridTemplateColumns = `repeat(${count},1fr)`;
 $('.rail-indicator').style.width = `${100 / count}%`;
 cards.forEach((card, i) => {
   const src = photosOf(admins[i])[0];
-  if (src) addPhoto(card.querySelector('.card-artwork'), src, String(admins[i].name || ''));
+  if (src) addPhoto(card.querySelector('.card-artwork'), makePortrait(src), String(admins[i].name || ''));
 });
 
 const layer = document.createElement('div');
@@ -233,7 +242,7 @@ function showSlide(k) {
   slide = (k + photos.length) % photos.length;
   box.querySelectorAll(':scope > img').forEach(img => img.remove());
   const owner = shown, at = slide;
-  addPhoto(box, photos[slide], String(admins[shown].name || ''), () => {
+  addPhoto(box, portrait(photos[slide]), String(admins[shown].name || ''), () => {
     if (owner !== shown) return;
     failed.add(at);
     if (failed.size >= photos.length) setPhotoMode(false);
@@ -247,6 +256,7 @@ function openInspect(i) {
   shown = i; photos = photosOf(a);
   const gallery = photos.length > 1 ? `<div class="inspect-gallery-bars">${'<i></i>'.repeat(photos.length)}</div><div class="inspect-photo-nav"><button type="button" data-step="-1" aria-label="Предыдущее фото">←</button><button type="button" data-step="1" aria-label="Следующее фото">→</button></div>` : '';
   sheet.dataset.archetype = a.archetype || '';
+  sheet.dataset.admin = a.id || '';
   const specs = (Array.isArray(a.specs) ? a.specs : []).slice(0, 3).map(s => `<div class="inspect-spec"><small>${esc(s.k)}</small><span class="inspect-spec-val">${esc(s.v).replace(/([\u4E00-\u9FFF]+)/g, '<span class="spec-kanji">$1</span>')}</span></div>`).join('');
   const points = (Array.isArray(a.rolePoints) ? a.rolePoints : []).slice(0, 3).map(t => `<div>${esc(t)}</div>`).join('');
   const player = audioHtml(a, i, ' inspect-audio', 28, '<input type="range" min="0" max="1000" value="0" aria-label="Позиция трека" disabled>');
@@ -398,9 +408,11 @@ function deal() {
 document.addEventListener('click', e => { // core.js собирает печать, здесь догоняем все копии
   if (e.target.closest('.secret-seal[data-seal="2"]')) setTimeout(syncSeals, 60);
 }, true);
+const preload = () => admins.forEach(a => photosOf(a).forEach(portrait));
+(window.requestIdleCallback || (fn => setTimeout(fn, 500)))(preload);
 setActive(active, { silent: true });
 paintAudio();
-W.onRoomEnter('dossier', () => { syncSeals(); deal(); });
+W.onRoomEnter('dossier', () => { preload(); syncSeals(); deal(); });
 W.onRoomLeave('dossier', () => {
   stopDeal(); closeInspect(); resetTilt(); stopTrack();
   hand.classList.remove('is-shuffling');
