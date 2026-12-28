@@ -39,9 +39,9 @@ const ticks = (seed, n, fixed) => `<svg class="eq" height="16"${fixed ? ` width=
   const height = peak ? 16 : h;
   return `<rect x="${(k * 100 / n).toFixed(2)}%" y="${(16 - height) / 2}" width="1.7" height="${height}" rx="1"${peak ? ' class="is-peak"' : ''}/>`;
 })}</svg>`;
-const status = a => a.status === 'active'
-  ? '<span class="card-status is-active"><i></i>АКТИВ</span>'
-  : '<span class="card-status is-rest"><i></i>РЕСТ</span>';
+const status = a => a.status === 'rest'
+  ? '<span class="card-status is-rest"><i></i>РЕСТ</span>'
+  : '<span class="card-status is-active"><i></i>АКТИВ</span>';
 const sealFound = () => W.seals.has(2);
 const sealHtml = a => a.hasSecretSeal === true
   ? `<button class="secret-seal${sealFound() ? ' is-found' : ''}" data-seal="2" type="button" aria-label="Скрытая печать 2"><svg viewBox="0 0 18 18"><path d="M9 1v16M2 5l14 8M16 5 2 13M9 5l3.5 4L9 13 5.5 9Z"/></svg></button>` : '';
@@ -76,7 +76,7 @@ style.textContent = admins.map((a, i) => {
 }).join('');
 document.head.appendChild(style);
 
-const audioHtml = (a, i, extra, n, more = '') => `<div class="pass-audio${extra} is-soon" data-track="${i}"><button class="pass-audio-btn" type="button" aria-label="Слушать" disabled></button><span class="pass-track-text"><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span></span>${ticks(i, n, n < 20)}<span class="audio-soon">АУДИО · СКОРО</span>${more}</div>`;
+const audioHtml = (a, i, extra, n, seek = '<i></i>') => `<div class="pass-audio${extra} is-pending" data-track="${i}"><button class="pass-audio-btn is-pending" type="button" aria-label="Аудио скоро" aria-disabled="true"></button><span class="pass-track-text"><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span></span>${ticks(i, n, n < 20)}<div class="audio-line"><span class="audio-seek">${seek}</span><span class="audio-soon">АУДИО · СКОРО</span><span class="audio-time">--:--</span></div></div>`;
 const cardHtml = (a, i) => {
   const r = roleOf(a, i), no = pad(i + 1), bars = `<span class="card-barcode" data-bars="${i}">`;
   const name = `<span class="card-name">${esc(a.name)}</span>`;
@@ -141,14 +141,15 @@ function paintAudio() {
   document.querySelectorAll('[data-track]').forEach(el => {
     const i = Number(el.dataset.track), mine = !!audio && track === i, on = mine && !audio.paused && !audio.ended;
     const src = trackSrcOf(i), btn = el.querySelector('.pass-audio-btn');
-    el.classList.toggle('is-playing', on); el.classList.toggle('is-soon', !src);
-    btn.disabled = !src; btn.setAttribute('aria-label', on ? 'Пауза' : 'Слушать');
-    const range = el.querySelector('input'), time = el.querySelector('.audio-time');
-    if (!range) return;
-    const length = mine && Number.isFinite(audio.duration) ? audio.duration : 0;
-    range.disabled = !length;
-    range.value = length ? Math.round(audio.currentTime / length * 1000) : 0;
-    time.textContent = `${W.utils.formatTime(mine ? audio.currentTime : 0)} / ${length ? W.utils.formatTime(length) : admins[i].trackDuration || '0:00'}`;
+    el.classList.toggle('is-playing', on); el.classList.toggle('is-pending', !src); btn.classList.toggle('is-pending', !src);
+    btn.setAttribute('aria-disabled', String(!src)); btn.setAttribute('aria-label', !src ? 'Аудио скоро' : on ? 'Пауза' : 'Слушать');
+    const range = el.querySelector('input'), bar = el.querySelector('.audio-seek i');
+    const length = src && mine && Number.isFinite(audio.duration) ? audio.duration : 0;
+    const now = length ? audio.currentTime : 0;
+    const total = length ? W.utils.formatTime(length) : String(admins[i].trackDuration || '');
+    el.querySelector('.audio-time').textContent = src && total ? `${W.utils.formatTime(now)} / ${total}` : '--:--';
+    if (bar) bar.style.width = `${length ? now / length * 100 : 0}%`;
+    if (range) { range.disabled = !length; range.value = length ? Math.round(now / length * 1000) : 0; }
   });
 }
 function stopTrack() { if (audio && !audio.paused) audio.pause(); }
@@ -246,9 +247,9 @@ function openInspect(i) {
   shown = i; photos = photosOf(a);
   const gallery = photos.length > 1 ? `<div class="inspect-gallery-bars">${'<i></i>'.repeat(photos.length)}</div><div class="inspect-photo-nav"><button type="button" data-step="-1" aria-label="Предыдущее фото">←</button><button type="button" data-step="1" aria-label="Следующее фото">→</button></div>` : '';
   sheet.dataset.archetype = a.archetype || '';
-  const specs = (Array.isArray(a.specs) ? a.specs : []).slice(0, 3).map(s => `<div><small>${esc(s.k)}</small>${esc(s.v)}</div>`).join('');
+  const specs = (Array.isArray(a.specs) ? a.specs : []).slice(0, 3).map(s => `<div class="inspect-spec"><small>${esc(s.k)}</small><span class="inspect-spec-val">${esc(s.v).replace(/([\u4E00-\u9FFF]+)/g, '<span class="spec-kanji">$1</span>')}</span></div>`).join('');
   const points = (Array.isArray(a.rolePoints) ? a.rolePoints : []).slice(0, 3).map(t => `<div>${esc(t)}</div>`).join('');
-  const player = audioHtml(a, i, ' inspect-audio', 28, '<div class="audio-line"><input type="range" min="0" max="1000" value="0" aria-label="Позиция трека" disabled><span class="audio-time"></span></div>');
+  const player = audioHtml(a, i, ' inspect-audio', 28, '<input type="range" min="0" max="1000" value="0" aria-label="Позиция трека" disabled>');
   scroller.innerHTML = `<div class="inspect-media">${engraving(r, a)}<span class="inspect-daiji"><b>${r.daiji}</b>${esc(a.archetypeCode)}</span>${gallery}</div>
 <div class="inspect-series"><span>ПЯТЬ ГРАНЕЙ JK · ${esc(a.archetypeCode)}</span>${status(a)}</div>
 <h3 class="inspect-name">${esc(a.name)}</h3><div class="inspect-character">${esc(a.shadeTitle)}</div>
@@ -275,7 +276,11 @@ function closeInspect() {
 layer.addEventListener('click', e => {
   if (e.target.closest('.inspect-close, .inspect-backdrop')) return closeInspect();
   const play = e.target.closest('.pass-audio-btn');
-  if (play) return toggleTrack(Number(play.closest('[data-track]').dataset.track));
+  if (play) {
+    if (play.classList.contains('is-pending')) { e.preventDefault(); e.stopPropagation(); }
+    else toggleTrack(Number(play.closest('[data-track]').dataset.track));
+    return;
+  }
   const nav = e.target.closest('[data-step]');
   if (nav) showSlide(slide + Number(nav.dataset.step));
 });
@@ -339,7 +344,11 @@ hand.addEventListener('pointermove', e => {
 hand.addEventListener('pointerleave', resetTilt);
 hand.addEventListener('click', e => {
   const play = e.target.closest('.pass-audio-btn');
-  if (play) { e.stopPropagation(); if (!justSwiped) toggleTrack(Number(play.closest('[data-track]').dataset.track)); return; }
+  if (play) {
+    e.preventDefault(); e.stopPropagation();
+    if (!justSwiped && !play.classList.contains('is-pending')) toggleTrack(Number(play.closest('[data-track]').dataset.track));
+    return;
+  }
   if (justSwiped || e.target.closest('.pass-audio, .secret-seal, .pass-tg-link')) return;
   const card = e.target.closest('.dealer-card');
   if (!card) return;
