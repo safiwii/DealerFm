@@ -1,9 +1,6 @@
 // TODO: заменить демо-данные ответами команды
 (() => {
 const room = (id, n, label, subtitle) => ({ id, code: `${n} // ${id.toUpperCase()}`, label, subtitle });
-const admin = (id, name, role, roleLabel, character, quote, bio, track, status = "active") =>
-  ({ id, name, role, roleLabel, character, status, photos: [], quote, bio, track, telegram: "https://t.me/", hasSecretSeal: id === "lera" });
-
 window.DEALER_DATA = {
   family: {
     name: "DEALER FAMILY", shortCode: "D·F", foundedYear: 2022,
@@ -20,35 +17,57 @@ window.DEALER_DATA = {
     vault: room("vault", "05", "Сейф", "Пять печатей и хроника дома")
   },
   admins: [
-    admin("sonya", "Sonya", "OWN", "Хозяйка дома", "Дилер", "Раздаю карты, а не приказы.", "Держит дом и последнее слово.", "Midnight Deal"),
-    admin("nastya", "Nastya", "CHAT", "Чат", "Голос ночи", "Тишина в чате — не наш жанр.", "Бережёт атмосферу разговоров.", "Lacquer Talk"),
-    admin("marina", "Marina", "UNION", "Союзы", "Дипломат", "Друзей дома встречаем лично.", "Ведёт союзы и гостей.", "Open Doors", "rest"),
-    admin("lera", "Lera", "INFO", "Инфо", "Архивариус", "Всё записано. Почти всё.", "Отвечает за новости и хронику.", "Paper Moon"),
-    admin("daiana", "Daiana", "INTER", "Интерактивы", "Крупье", "Ставка сделана — играем.", "Придумывает игры и вечера.", "All In")
+    { id: "sonya", name: "Sonya", role: "OWN", roleLabel: "Хозяйка дома", status: "active", telegram: "https://t.me/",
+      character: "Чонгук (JK)", kanji: "主", daiji: "壱", archetype: "sovereign", archetypeCode: "I · SOVEREIGN",
+      shadeTitle: "Линия власти", edition: "EDITION 01 · CROWN", quote: "Курс дома и финальное слово.",
+      passport: ["Основа дома и курс", "Финальное слово", "Архитектура правил"],
+      track: "Кондиции - Влад Раговский", trackTag: "ВЫБОР КОМАНДЫ", photoHint: "assets/admins/01-sonya.jpg", photos: [], hasSecretSeal: false },
+    { id: "nastya", name: "Nastya", role: "CHAT", roleLabel: "Чат", status: "active", telegram: "https://t.me/",
+      character: "Чонгук (JK)", kanji: "談", daiji: "弐", archetype: "pulse", archetypeCode: "II · PULSE",
+      shadeTitle: "Пульс 02:14", edition: "EDITION 02 · 02:14", quote: "Живой ритм ночного чата.",
+      passport: ["Живой ритм чата", "Контакт с людьми", "Тепло флудилки без лишнего шума"],
+      track: "Полный бак - Бустер", trackTag: "ВЫБОР КОМАНДЫ", photoHint: "assets/admins/02-nastya.jpg", photos: [], hasSecretSeal: false },
+    { id: "marina", name: "Marina", role: "UNION", roleLabel: "Союзы", status: "rest", telegram: "https://t.me/",
+      character: "Чонгук (JK)", kanji: "縁", daiji: "参", archetype: "envoy", archetypeCode: "III · ENVOY",
+      shadeTitle: "Холодная дипломатия", edition: "EDITION 03 · PACT", quote: "Мосты между домами.",
+      passport: ["Мосты с союзными семьями", "Договорённости", "Лицо дома за павильоном"],
+      track: "3D - Jung Kook", trackTag: "МИКС · 02:14", photoHint: "assets/admins/03-marina.jpg", photos: [], hasSecretSeal: false },
+    { id: "lera", name: "Lera", role: "INFO", roleLabel: "Инфо", status: "active", telegram: "https://t.me/",
+      character: "Чонгук (JK)", kanji: "録", daiji: "肆", archetype: "archive", archetypeCode: "IV · ARCHIVE",
+      shadeTitle: "Точный кадр", edition: "EDITION 04 · RECORD", quote: "Хроника и голос канала.",
+      passport: ["Хроника и публикации", "Визуальная точность", "Архивный голос канала с 2022"],
+      track: "Daechwita - Agust D", trackTag: "МИКС · 02:14", photoHint: "assets/admins/04-lera.jpg", photos: [], hasSecretSeal: true },
+    { id: "daiana", name: "Daiana", role: "INTER", roleLabel: "Интерактивы", status: "active", telegram: "https://t.me/",
+      character: "Чонгук (JK)", kanji: "遊", daiji: "伍", archetype: "spark", archetypeCode: "V · SPARK",
+      shadeTitle: "Ночной драйв", edition: "EDITION 05 · LIVE", quote: "Вечера, игры и сцена.",
+      passport: ["Интерактивы", "Энергия вечеров", "Движение и сцена семьи"],
+      track: "Still With You - Jung Kook", trackTag: "МИКС · 02:14", photoHint: "assets/admins/05-daiana.jpg", photos: [], hasSecretSeal: false }
   ],
   rules: [
     ["I", "Уважай стол", "Спорить можно, унижать нельзя."],
     ["II", "Без чужого", "Личное остаётся личным."],
     ["III", "Не сливай", "Что было в доме, живёт в доме."],
     ["IV", "Без спама", "Шуми красиво и по делу."],
-    ["V", "Бережно", "Видишь, что кому-то плохо, — позови админа."],
+    ["V", "Бережно", "Видишь, что кому-то плохо, - позови админа."],
     ["VI", "Still ballin", "Отдыхаем, но держим уровень."]
   ].map(([roman, title, note]) => ({ roman, title, note })),
   unions: ["Moon Court", "Cobalt Room", "Silver Koi", "Night Shift", "Velvet Ace", "Paper Fan", "Ice Lantern", "Black Lotus", "Chrome Tiger", "Quiet Storm", "Late Train", "North Gate"]
     .map((name, i) => ({ id: `union-${i + 1}`, name, note: "Демо-союз дома", link: "https://t.me/", tier: i < 3 ? "inner" : "friend" })),
+  // track: первые 2 - реальный выбор команды (без привязки к конкретной админше),
+  // остальные 3 - временный микс 02:14, их легко заменить
   playlist: [
-    ["Sonya", "OWN", "Midnight Deal", "С него начинается ночь"],
-    ["Nastya", "CHAT", "Lacquer Talk", "Под длинные разговоры"],
-    ["Marina", "UNION", "Open Doors", "Встречать гостей"],
-    ["Lera", "INFO", "Paper Moon", "Писать хронику"],
-    ["Daiana", "INTER", "All In", "Перед игрой"]
-  ].map(([owner, ownerRole, title, reason], i) => ({ id: `track-0${i + 1}`, owner, ownerRole, title, artist: "Demo Artist", reason, duration: "03:00", src: `assets/audio/track-0${i + 1}.mp3`, cover: "", accentHue: 205 + i * 6 })),
+    ["Кондиции", "Влад Раговский", "выбор · админы"],
+    ["Полный бак", "Бустер", "выбор · админы"],
+    ["3D", "Jung Kook", "микс · 02:14"],
+    ["Daechwita", "Agust D", "микс · 02:14"],
+    ["Still With You", "Jung Kook", "микс · 02:14"]
+  ].map(([title, artist, tag], i) => ({ id: `track-0${i + 1}`, title, artist, tag, duration: "", src: "", cover: "", accentHue: 205 + i * 6 })),
   memes: [
     ["«Я на пять минут»", "Nastya", "сказано в 02:14"],
     ["«Это не спам, это искусство»", "Daiana", "после сорока стикеров"],
     ["«Сейчас всё оформлю»", "Lera", "за минуту до дедлайна"],
     ["«Союз? Наливайте чай»", "Marina", "новым гостям"],
-    ["«Спать — для других домов»", "Sonya", "на рассвете"]
+    ["«Спать - для других домов»", "Sonya", "на рассвете"]
   ].map(([frontQuote, backAuthor, backContext], i) => ({ id: `meme-${i + 1}`, frontQuote, backAuthor, backContext, hasSecretSeal: i === 2 })),
   timeline: [
     ["2022", "Первая раздача", "Дом открывает двери."],
