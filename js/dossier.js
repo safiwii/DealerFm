@@ -13,7 +13,7 @@ const pad = v => String(v).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const ROLES = {
-  OWN: ['主', '壱', '<path d="M6 34 8 14l9 8 7-14 7 14 9-8 2 20ZM10 39h28M24 23l4 5-4 5-4-5Z"/>'],
+  OWN: ['主', '壱', '<path d="M10 32 9 16l9 9 6-16 6 16 9-9-1 16ZM8 38h32M24 23l3.5 4.5L24 32l-3.5-4.5Z"/>'],
   CHAT: ['談', '弐', '<path d="M24 12v24M18 16a11 11 0 0 0 0 16M30 16a11 11 0 0 1 0 16M11 10a20 20 0 0 0 0 28M37 10a20 20 0 0 1 0 28"/>'],
   UNION: ['縁', '参', '<circle cx="18" cy="24" r="12"/><circle cx="30" cy="24" r="12"/><path d="m24 19 3 5-3 5-3-5Z"/>'],
   INFO: ['録', '肆', '<path d="M5 24q19-17 38 0-19 17-38 0ZM5 12V5h7M36 5h7v7M43 36v7h-7M12 43H5v-7"/><circle cx="24" cy="24" r="6"/>'],
@@ -21,19 +21,36 @@ const ROLES = {
 };
 const roleOf = (a, i) => {
   const [kanji, daiji, path] = ROLES[String(a.role).toUpperCase()] || ['家', ['壱', '弐', '参', '肆', '伍'][i % 5], '<path d="m24 6 14 18-14 18-14-18Z"/>'];
-  return { kanji, daiji, path };
+  return { kanji: esc(a.kanji || kanji), daiji: esc(a.daiji || daiji), path };
 };
 const rings = (x, y, from, step, n) => Array.from({ length: n }, (_, k) => `<circle cx="${x}" cy="${y}" r="${from + k * step}"/>`).join('');
-const GUILLOCHE = `<svg class="engraving-guilloche" viewBox="0 0 300 435" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${rings(300, 0, 36, 18, 11)}${rings(0, 435, 40, 14, 10)}<path d="M0 70 300 250M0 100 300 280M0 130 300 310M150 0v435"/></svg>`;
-const engraving = r => `<div class="card-engraving">${GUILLOCHE}<span class="engraving-halftone"></span><span class="engraving-kanji" aria-hidden="true">${r.kanji}</span><span class="engraving-emblem"><svg viewBox="0 0 48 48" stroke-width="0.7" aria-hidden="true">${r.path}</svg></span><span class="engraving-frame"></span></div>`;
-const wave = (i, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 ${h / 2}${Array.from({ length: Math.floor(w / 4) }, (_, k) => `L${k * 4 + 2} ${(h / 2 + (k % 2 ? 1 : -1) * ((k * 7 + i * 5) % 9) / 9 * (h / 2 - 1)).toFixed(1)}`).join('')}L${w} ${h / 2}"/></svg>`;
+const lines = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join('');
+const PATTERNS = {
+  sovereign: () => rings(150, 0, 44, 14, 14) + '<path d="M150 0v435M40 435V300M260 435V300"/>',
+  pulse: () => rings(150, 435, 40, 22, 11) + rings(150, 174, 70, 9, 3),
+  envoy: () => lines(16, k => `<path d="M${k * 30 - 150} 0l300 435M${k * 30 + 150} 0l-300 435"/>`),
+  archive: () => lines(12, k => `<path d="M${k * 27} 0v435"/>`) + lines(17, k => `<path d="M0 ${k * 27}h300M4 ${k * 27 + 13}h8"/>`),
+  spark: () => lines(14, k => `<path d="M300 0 ${k * 34 - 130} 435"/>`) + '<path d="M250 0 20 435h60L280 0Z"/>' + rings(300, 0, 30, 26, 4)
+};
+const engraving = (r, a) => `<div class="card-engraving"><svg class="engraving-guilloche" viewBox="0 0 300 435" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(PATTERNS[a.archetype] || PATTERNS.sovereign)()}</svg><span class="engraving-halftone"></span><span class="engraving-kanji" aria-hidden="true">${r.kanji}</span><span class="engraving-emblem"><svg viewBox="0 0 48 48" aria-hidden="true">${r.path}</svg></span><span class="engraving-frame"></span></div>`;
+/* эквалайзер: вертикальные риски, ритм зависит от номера админа */
+const ticks = (seed, n, fixed) => `<svg class="eq" height="16"${fixed ? ` width="${n * 4}"` : ''} aria-hidden="true">${lines(n, k => {
+  const h = 3 + ((k * 7 + seed * 5 + k * k) % 11), peak = (k + seed * 3) % Math.round(n / 3) === 2;
+  const height = peak ? 16 : h;
+  return `<rect x="${(k * 100 / n).toFixed(2)}%" y="${(16 - height) / 2}" width="1.7" height="${height}" rx="1"${peak ? ' class="is-peak"' : ''}/>`;
+})}</svg>`;
 const status = a => a.status === 'active'
   ? '<span class="card-status is-active"><i></i>АКТИВ</span>'
   : '<span class="card-status is-rest"><i></i>РЕСТ</span>';
 const sealFound = () => W.seals.has(2);
 const sealHtml = a => a.hasSecretSeal === true
   ? `<button class="secret-seal${sealFound() ? ' is-found' : ''}" data-seal="2" type="button" aria-label="Скрытая печать 2"><svg viewBox="0 0 18 18"><path d="M9 1v16M2 5l14 8M16 5 2 13M9 5l3.5 4L9 13 5.5 9Z"/></svg></button>` : '';
-const photosOf = a => (Array.isArray(a.photos) ? a.photos : []).filter(p => typeof p === 'string' && p.trim());
+function normalizeMediaSrc(src) {
+  const s = String(src || '').trim();
+  if (/^assets\/[a-z0-9/_\-.]+$/i.test(s)) return s.includes('..') ? '' : s;
+  return /^https?:\/\//i.test(s) ? normalizeUrl(s) : '';
+}
+const photosOf = a => (Array.isArray(a.photos) ? a.photos : []).map(normalizeMediaSrc).filter(Boolean);
 function addPhoto(box, src, alt) {
   const img = new Image();
   img.className = 'card-photo'; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
@@ -60,24 +77,27 @@ style.textContent = admins.map((a, i) => {
 document.head.appendChild(style);
 
 const cardHtml = (a, i) => {
-  const r = roleOf(a, i), no = pad(i + 1);
-  const identity = `<span class="card-role-label">${esc(a.roleLabel)}</span><span class="card-name">${esc(a.name)}</span><span class="card-character">${esc(a.character)}</span>`;
-  return `<article class="dealer-card" data-index="${i}" style="--i:${i};--deal-delay:${i * 55}ms" aria-label="${esc(a.name)}, ${esc(a.role)}"><div class="dealer-card-inner">
-<div class="dealer-face dealer-face--front"><div class="card-artwork">${engraving(r)}</div><div class="card-foil"></div><div class="card-rim"></div>
+  const r = roleOf(a, i), no = pad(i + 1), bars = `<span class="card-barcode" data-bars="${i}">`;
+  const name = `<span class="card-name">${esc(a.name)}</span><span class="card-character">${esc(a.character)} · ${esc(a.shadeTitle)}</span>`;
+  const passport = (Array.isArray(a.passport) ? a.passport : []).slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('');
+  return `<article class="dealer-card" data-index="${i}" data-archetype="${esc(a.archetype)}" style="--i:${i};--deal-delay:${i * 60}ms" aria-label="${esc(a.name)}, ${esc(a.role)}"><div class="dealer-card-inner">
+<div class="dealer-face dealer-face--front"><div class="card-artwork">${engraving(r, a)}</div><div class="card-foil"></div><div class="card-rim"></div>
 <div class="card-top"><span class="card-daiji"><b>${r.daiji}</b><span>${no} / ${esc(a.role)}</span></span>${status(a)}</div>
-<div class="card-bottom">${identity}<span class="card-barcode" data-bars="${i}">DF-${esc(year)} // ${no}-${esc(a.role)}</span><button class="card-flip-trigger" type="button">ПРОПУСК ↻</button></div></div>
-<div class="dealer-face dealer-face--back"><span class="pass-notch"></span>
-<div class="pass-header"><span>ALL ACCESS // EST. ${esc(year)}</span><span class="pass-kanji-seal">${r.kanji}</span></div>
-<div class="pass-identity">${identity}${status(a)}</div>
-${a.quote ? `<div class="pass-quote">«${esc(a.quote)}»</div>` : ''}
-${a.track ? `<div class="pass-track">${wave(i, 34, 12)}<span>${esc(a.track)}</span></div>` : ''}
+<div class="card-bottom"><span class="card-role-label">${esc(a.roleLabel)}</span>${name}${bars}${esc(a.edition)}</span><button class="card-flip-trigger" type="button">ПРОПУСК ↻</button></div><div class="card-dim-overlay"></div></div>
+<div class="dealer-face dealer-face--back"><span class="engraving-halftone"></span><span class="pass-watermark" aria-hidden="true">${r.kanji}</span><span class="pass-frame"></span><span class="pass-notch"></span>
+<div class="pass-header"><span>JK // ${esc(a.archetypeCode)} · EST. ${esc(year)}</span><span class="pass-kanji-seal">${r.kanji}</span></div>
+<div class="pass-identity">${name}${status(a)}</div>
+<div class="pass-passport"><b>ГЛАВНОЕ В РОЛИ</b>${passport}</div>
+<div class="pass-divider">ALL ACCESS // 02:14</div>
+<div class="pass-track"><span class="pass-track-text"><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span></span>${ticks(i, 16, true)}</div>
 <div class="pass-actions"><button class="pass-expand-btn" type="button">ПОЛНОЕ ДОСЬЕ →</button><button class="pass-unflip-btn" type="button" aria-label="Перевернуть обратно">↻</button></div>
-<div class="pass-footer"><span class="card-barcode" data-bars="${i}">DF-${esc(year)} // ${no}</span>${sealHtml(a)}</div></div>
+<div class="pass-footer">${bars}DF-${esc(year)} // ${no}</span>${sealHtml(a)}</div><div class="card-dim-overlay"></div></div>
 </div></article>`;
 };
 
 mount.innerHTML = `<div class="dossier-shell">
-<div class="dossier-meta-bar"><span class="dossier-counter" aria-live="polite"></span><span class="dossier-inspect-dots" aria-hidden="true">${'<i></i>'.repeat(count)}</span><span class="dossier-hint">СВАЙП · ТАП ДЛЯ ПЕРЕВОРОТА</span></div>
+<div class="dossier-meta-bar"><span class="dossier-meta-left"><span class="dossier-counter" aria-live="polite"></span><span class="dossier-inspect-dots" aria-hidden="true">${'<i></i>'.repeat(count)}</span></span><span class="dossier-hint"><span class="hint-wide">СВАЙП · ПЕРЕВОРОТ</span><span class="hint-narrow">ТАП · ПЕРЕВОРОТ</span></span></div>
+<div class="dossier-series"><b>ПЯТЬ ГРАНЕЙ JK</b><span>FIVE SHADES OF JK · <i></i>/${pad(count)}</span></div>
 <div class="dossier-stage"><div class="dossier-spotlight" aria-hidden="true"></div><div class="dealer-hand">${admins.map(cardHtml).join('')}</div></div>
 <div class="dossier-rail" role="tablist">${admins.map((a, i) => `<button class="rail-tab" type="button" role="tab" data-index="${i}"><b>${pad(i + 1)}</b><span>${esc(a.role)}</span></button>`).join('')}<span class="rail-indicator"></span></div></div>`;
 
@@ -145,6 +165,7 @@ function setActive(index, { silent = false } = {}) {
   });
   counter.textContent = `РУКА · ${pad(active + 1)} / ${pad(count)}`;
   rail.style.setProperty('--active-idx', active);
+  mount.querySelector('.dossier-series i').textContent = pad(active + 1);
   syncFocus();
   if (changed && !silent) { cardSound(); haptic(8); }
 }
@@ -165,11 +186,14 @@ function openInspect(i) {
   const r = roleOf(a, i), url = normalizeUrl(a.telegram);
   shown = i; photos = photosOf(a);
   const gallery = photos.length > 1 ? `<div class="inspect-gallery-bars">${'<i></i>'.repeat(photos.length)}</div><div class="inspect-photo-nav"><button type="button" data-step="-1" aria-label="Предыдущее фото">←</button><button type="button" data-step="1" aria-label="Следующее фото">→</button></div>` : '';
-  scroller.innerHTML = `<div class="inspect-media">${engraving(r)}${gallery}</div>
+  sheet.dataset.archetype = a.archetype || '';
+  scroller.innerHTML = `<div class="inspect-media">${engraving(r, a)}${gallery}</div>
+<div class="inspect-series">ПЯТЬ ГРАНЕЙ JK · ${esc(a.archetypeCode)}</div>
 <div class="inspect-role"><span>${esc(a.roleLabel)} · ${esc(a.role)}</span><span class="inspect-kanji">${r.kanji}</span>${status(a)}</div>
-<h3 class="inspect-name">${esc(a.name)}</h3><div class="inspect-character">${esc(a.character)}</div>
-${a.quote ? `<blockquote class="inspect-quote">${esc(a.quote)}</blockquote>` : ''}${a.bio ? `<p class="inspect-bio">${esc(a.bio)}</p>` : ''}
-${a.track ? `<div class="inspect-track"><span class="inspect-track-label">ТРЕК ДОМА</span>${wave(i, 200, 16)}<span>${esc(a.track)}</span></div>` : ''}
+<h3 class="inspect-name">${esc(a.name)}</h3><div class="inspect-character">${esc(a.character)} · ${esc(a.shadeTitle)}</div>
+${a.quote ? `<div class="inspect-quote">${esc(a.quote)}</div>` : ''}
+<div class="inspect-bio">${(Array.isArray(a.passport) ? a.passport : []).map(t => `<div>${esc(t)}</div>`).join('')}</div>
+<div class="inspect-track"><span class="inspect-track-label">ТРЕК ДОМА</span><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span>${ticks(i, 28)}</div>
 ${url && !/^https:\/\/t\.me\/?$/i.test(url) ? `<a class="inspect-tg-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">НАПИСАТЬ В TELEGRAM</a>` : ''}
 <div class="inspect-footer"><span>DEALER ARCHIVE // EST. ${esc(year)} // ${pad(i + 1)}</span>${sealHtml(a)}</div>`;
   if (photos.length) showSlide(0);
@@ -237,10 +261,7 @@ window.addEventListener('pointercancel', () => { start = null; resetTilt(); });
 hand.addEventListener('pointermove', e => {
   if (reduced.matches) return;
   const card = cards[active];
-  if (e.pointerType !== 'mouse') {
-    if (start) setTilt(card, 0, clamp((e.clientX - start.x) / 10, -7, 7));
-    return;
-  }
+  if (e.pointerType !== 'mouse') return;
   if (!card.contains(e.target)) return resetTilt();
   cancelAnimationFrame(tiltRaf);
   const x = e.clientX, y = e.clientY;
@@ -291,13 +312,16 @@ function deal() {
     dealRaf = requestAnimationFrame(() => {
       dealRaf = requestAnimationFrame(() => {
         hand.classList.remove('is-dealing'); hand.classList.add('is-dealt');
-        for (let k = 0; k < 4; k++) later(() => W.audio.playSfx('card'), k * 75);
-        later(() => hand.classList.remove('is-dealt'), 950);
+        for (let k = 0; k < 4; k++) later(() => W.audio.playSfx('card'), k * 80);
+        later(() => hand.classList.remove('is-dealt'), 1000);
       });
     });
-  }, 460);
+  }, 520); // двери сёдзи открываются через 460ms после onRoomEnter
 }
 
+document.addEventListener('click', e => { // core.js собирает печать, здесь догоняем все копии
+  if (e.target.closest('.secret-seal[data-seal="2"]')) setTimeout(syncSeals, 60);
+}, true);
 setActive(active, { silent: true });
 W.onRoomEnter('dossier', () => { syncSeals(); deal(); });
 W.onRoomLeave('dossier', () => {
