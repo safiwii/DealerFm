@@ -51,12 +51,12 @@ function normalizeMediaSrc(src) {
   return /^https?:\/\//i.test(s) ? normalizeUrl(s) : '';
 }
 const photosOf = a => (Array.isArray(a.photos) ? a.photos : []).map(normalizeMediaSrc).filter(Boolean);
-function addPhoto(box, src, alt) {
+function addPhoto(box, src, alt, onFail) {
   const img = new Image();
   img.className = 'card-photo'; img.alt = alt; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
   img.style.cssText = 'opacity:0;transition:opacity .4s,filter .6s';
   img.addEventListener('load', () => { img.style.opacity = '1'; }, { once: true });
-  img.addEventListener('error', () => img.remove(), { once: true }); // под ним остаётся гравюра
+  img.addEventListener('error', () => { img.remove(); if (onFail) onFail(); }, { once: true }); // под ним остаётся гравюра
   img.src = src; box.appendChild(img);
 }
 
@@ -76,28 +76,28 @@ style.textContent = admins.map((a, i) => {
 }).join('');
 document.head.appendChild(style);
 
+const audioHtml = (a, i, extra, n, more = '') => `<div class="pass-audio${extra} is-soon" data-track="${i}"><button class="pass-audio-btn" type="button" aria-label="Слушать" disabled></button><span class="pass-track-text"><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span></span>${ticks(i, n, n < 20)}<span class="audio-soon">АУДИО · СКОРО</span>${more}</div>`;
 const cardHtml = (a, i) => {
   const r = roleOf(a, i), no = pad(i + 1), bars = `<span class="card-barcode" data-bars="${i}">`;
-  const name = `<span class="card-name">${esc(a.name)}</span><span class="card-character">${esc(a.character)} · ${esc(a.shadeTitle)}</span>`;
-  const passport = (Array.isArray(a.passport) ? a.passport : []).slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('');
+  const name = `<span class="card-name">${esc(a.name)}</span>`;
+  const glint = '<span class="card-flip-glint"></span>';
   return `<article class="dealer-card" data-index="${i}" data-archetype="${esc(a.archetype)}" style="--i:${i};--deal-delay:${i * 60}ms" aria-label="${esc(a.name)}, ${esc(a.role)}"><div class="dealer-card-inner">
 <div class="dealer-face dealer-face--front"><div class="card-artwork">${engraving(r, a)}</div><div class="card-foil"></div><div class="card-rim"></div>
 <div class="card-top"><span class="card-daiji"><b>${r.daiji}</b><span>${no} / ${esc(a.role)}</span></span>${status(a)}</div>
-<div class="card-bottom"><span class="card-role-label">${esc(a.roleLabel)}</span>${name}${bars}${esc(a.edition)}</span><button class="card-flip-trigger" type="button">ПРОПУСК ↻</button></div><div class="card-dim-overlay"></div></div>
+<div class="card-bottom"><span class="card-role-label">${esc(a.roleLabel)}</span>${name}<span class="card-character">${esc(a.character)} · ${esc(a.shadeTitle)}</span>${bars}${esc(a.edition)}</span><button class="card-flip-trigger" type="button">ПРОПУСК ↻</button></div>${glint}<div class="card-dim-overlay"></div></div>
 <div class="dealer-face dealer-face--back"><span class="engraving-halftone"></span><span class="pass-watermark" aria-hidden="true">${r.kanji}</span><span class="pass-frame"></span><span class="pass-notch"></span>
 <div class="pass-header"><span>JK // ${esc(a.archetypeCode)} · EST. ${esc(year)}</span><span class="pass-kanji-seal">${r.kanji}</span></div>
-<div class="pass-identity">${name}${status(a)}</div>
-<div class="pass-passport"><b>ГЛАВНОЕ В РОЛИ</b>${passport}</div>
+<div class="pass-identity">${name}<div class="pass-role"><span>${esc(a.role)} · ${r.kanji}</span>${status(a)}</div></div>
+<div class="pass-teaser">${esc(a.backTeaser || a.quote)}</div>
 <div class="pass-divider">ALL ACCESS // 02:14</div>
-<div class="pass-track"><span class="pass-track-text"><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span></span>${ticks(i, 16, true)}</div>
+${audioHtml(a, i, '', 16)}
 <div class="pass-actions"><button class="pass-expand-btn" type="button">ПОЛНОЕ ДОСЬЕ →</button><button class="pass-unflip-btn" type="button" aria-label="Перевернуть обратно">↻</button></div>
-<div class="pass-footer">${bars}DF-${esc(year)} // ${no}</span>${sealHtml(a)}</div><div class="card-dim-overlay"></div></div>
+<div class="pass-footer">${bars}DF-${esc(year)} // ${no}</span>${sealHtml(a)}</div>${glint}<div class="card-dim-overlay"></div></div>
 </div></article>`;
 };
 
 mount.innerHTML = `<div class="dossier-shell">
-<div class="dossier-meta-bar"><span class="dossier-meta-left"><span class="dossier-counter" aria-live="polite"></span><span class="dossier-inspect-dots" aria-hidden="true">${'<i></i>'.repeat(count)}</span></span><span class="dossier-hint"><span class="hint-wide">СВАЙП · ПЕРЕВОРОТ</span><span class="hint-narrow">ТАП · ПЕРЕВОРОТ</span></span></div>
-<div class="dossier-series"><b>ПЯТЬ ГРАНЕЙ JK</b><span>FIVE SHADES OF JK · <i></i>/${pad(count)}</span></div>
+<div class="dossier-meta-bar"><span class="dossier-meta-left"><b class="dossier-title">ПЯТЬ ГРАНЕЙ JK</b><span class="dossier-counter" aria-live="polite"></span><span class="dossier-inspect-dots" aria-hidden="true">${'<i></i>'.repeat(count)}</span></span><span class="dossier-hint"><span class="hint-wide">СВАЙП · ПЕРЕВОРОТ</span><span class="hint-narrow">ТАП · ПЕРЕВОРОТ</span></span></div>
 <div class="dossier-stage"><div class="dossier-spotlight" aria-hidden="true"></div><div class="dealer-hand">${admins.map(cardHtml).join('')}</div></div>
 <div class="dossier-rail" role="tablist">${admins.map((a, i) => `<button class="rail-tab" type="button" role="tab" data-index="${i}"><b>${pad(i + 1)}</b><span>${esc(a.role)}</span></button>`).join('')}<span class="rail-indicator"></span></div></div>`;
 
@@ -129,6 +129,50 @@ function syncSeals() {
   const on = sealFound();
   document.querySelectorAll('.secret-seal[data-seal="2"]').forEach(el => el.classList.toggle('is-found', on));
 }
+/* один Audio на все карты, создаётся только по нажатию Play */
+let audio = null, track = -1, shuffleTimer = 0;
+const broken = new Set();
+const trackSrcOf = i => broken.has(i) ? '' : normalizeMediaSrc(admins[i].trackSrc);
+function duck(on) {
+  const api = W.audio;
+  if (api && typeof api.duckAmbient === 'function') { try { api.duckAmbient(on); } catch (e) { /* другой движок */ } }
+}
+function paintAudio() {
+  document.querySelectorAll('[data-track]').forEach(el => {
+    const i = Number(el.dataset.track), mine = !!audio && track === i, on = mine && !audio.paused && !audio.ended;
+    const src = trackSrcOf(i), btn = el.querySelector('.pass-audio-btn');
+    el.classList.toggle('is-playing', on); el.classList.toggle('is-soon', !src);
+    btn.disabled = !src; btn.setAttribute('aria-label', on ? 'Пауза' : 'Слушать');
+    const range = el.querySelector('input'), time = el.querySelector('.audio-time');
+    if (!range) return;
+    const length = mine && Number.isFinite(audio.duration) ? audio.duration : 0;
+    range.disabled = !length;
+    range.value = length ? Math.round(audio.currentTime / length * 1000) : 0;
+    time.textContent = `${W.utils.formatTime(mine ? audio.currentTime : 0)} / ${length ? W.utils.formatTime(length) : admins[i].trackDuration || '0:00'}`;
+  });
+}
+function stopTrack() { if (audio && !audio.paused) audio.pause(); }
+function toggleTrack(i) {
+  const src = trackSrcOf(i);
+  if (!src) return;
+  if (!audio) {
+    audio = new Audio(); audio.preload = 'none';
+    audio.addEventListener('play', () => { duck(true); paintAudio(); });
+    ['pause', 'ended'].forEach(n => audio.addEventListener(n, () => { if (audio.paused || audio.ended) duck(false); paintAudio(); }));
+    ['timeupdate', 'loadedmetadata'].forEach(n => audio.addEventListener(n, paintAudio));
+    audio.addEventListener('error', () => { broken.add(track); track = -1; duck(false); paintAudio(); });
+  }
+  if (track === i && !audio.paused) { audio.pause(); return; }
+  if (track !== i) { track = i; audio.src = src; }
+  window.dispatchEvent(new CustomEvent('dealer:audio-play', { detail: { source: 'dossier' } }));
+  const started = audio.play();
+  if (started) started.catch(paintAudio); // ошибки файла ловит событие error
+}
+window.addEventListener('dealer:audio-play', e => { if (!e.detail || e.detail.source !== 'dossier') stopTrack(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopTrack(); });
+const soundToggle = document.getElementById('sound-toggle');
+if (soundToggle) soundToggle.addEventListener('click', () => { if (W.audio.isMuted) stopTrack(); });
+
 function markSeen(i) { dots[i].classList.add('is-seen'); tabs[i].classList.add('is-seen'); }
 function syncFocus() {
   cards.forEach((card, i) => card.querySelectorAll('button').forEach(b => {
@@ -139,6 +183,8 @@ function flip(i, on = !isFlipped(i)) {
   if (on === isFlipped(i)) return false;
   cards[i].firstElementChild.classList.toggle('is-flipped', on);
   if (on) markSeen(i);
+  const inner = cards[i].firstElementChild;
+  inner.classList.remove('is-glinting'); void inner.offsetWidth; inner.classList.add('is-glinting');
   syncFocus(); syncSeals();
   return true;
 }
@@ -151,33 +197,46 @@ let tiltRaf = 0;
 function resetTilt() { cancelAnimationFrame(tiltRaf); cards.forEach(c => setTilt(c, 0, 0)); }
 function setActive(index, { silent = false } = {}) {
   const next = clamp(Math.trunc(index) || 0, 0, count - 1), changed = next !== active;
-  if (changed) { flip(active, false); resetTilt(); }
+  if (changed) { flip(active, false); resetTilt(); stopTrack(); }
   active = next;
   cards.forEach((card, i) => {
     const offset = i - active, far = Math.abs(offset) > 2;
     card.style.setProperty('--offset', offset); card.style.setProperty('--abs-offset', Math.abs(offset));
-    card.classList.toggle('is-active', offset === 0); card.classList.toggle('is-far', far);
+    card.classList.toggle('is-active', offset === 0); card.classList.toggle('is-far', far); card.classList.toggle('is-near', Math.abs(offset) === 1);
     card.setAttribute('aria-hidden', String(far));
   });
   tabs.forEach((tab, i) => {
     tab.classList.toggle('is-active', i === active);
     tab.setAttribute('aria-selected', String(i === active)); tab.setAttribute('aria-pressed', String(i === active));
   });
-  counter.textContent = `РУКА · ${pad(active + 1)} / ${pad(count)}`;
+  counter.textContent = `· ${pad(active + 1)} / ${pad(count)}`;
   rail.style.setProperty('--active-idx', active);
-  mount.querySelector('.dossier-series i').textContent = pad(active + 1);
   syncFocus();
-  if (changed && !silent) { cardSound(); haptic(8); }
+  if (changed && !silent) {
+    cardSound(); haptic(8);
+    hand.classList.add('is-shuffling'); clearTimeout(shuffleTimer);
+    shuffleTimer = setTimeout(() => hand.classList.remove('is-shuffling'), 360);
+  }
 }
 
 /* инспекция */
 let photos = [], slide = 0, shown = 0, returnFocus = null, drag = null;
 const viewport = document.getElementById('rooms-viewport');
+const failed = new Set();
+function setPhotoMode(has) {
+  sheet.classList.toggle('has-photo', has); sheet.classList.toggle('is-no-photo', !has);
+  if (!has) scroller.querySelectorAll('.inspect-gallery-bars, .inspect-photo-nav').forEach(el => el.remove());
+}
 function showSlide(k) {
   const box = scroller.querySelector('.inspect-media');
   slide = (k + photos.length) % photos.length;
   box.querySelectorAll(':scope > img').forEach(img => img.remove());
-  addPhoto(box, photos[slide], String(admins[shown].name || ''));
+  const owner = shown, at = slide;
+  addPhoto(box, photos[slide], String(admins[shown].name || ''), () => {
+    if (owner !== shown) return;
+    failed.add(at);
+    if (failed.size >= photos.length) setPhotoMode(false);
+  });
   box.querySelectorAll('.inspect-gallery-bars i').forEach((bar, i) => bar.classList.toggle('is-active', i === slide));
 }
 function openInspect(i) {
@@ -187,15 +246,16 @@ function openInspect(i) {
   shown = i; photos = photosOf(a);
   const gallery = photos.length > 1 ? `<div class="inspect-gallery-bars">${'<i></i>'.repeat(photos.length)}</div><div class="inspect-photo-nav"><button type="button" data-step="-1" aria-label="Предыдущее фото">←</button><button type="button" data-step="1" aria-label="Следующее фото">→</button></div>` : '';
   sheet.dataset.archetype = a.archetype || '';
-  scroller.innerHTML = `<div class="inspect-media">${engraving(r, a)}${gallery}</div>
-<div class="inspect-series">ПЯТЬ ГРАНЕЙ JK · ${esc(a.archetypeCode)}</div>
-<div class="inspect-role"><span>${esc(a.roleLabel)} · ${esc(a.role)}</span><span class="inspect-kanji">${r.kanji}</span>${status(a)}</div>
-<h3 class="inspect-name">${esc(a.name)}</h3><div class="inspect-character">${esc(a.character)} · ${esc(a.shadeTitle)}</div>
-${a.quote ? `<div class="inspect-quote">${esc(a.quote)}</div>` : ''}
-<div class="inspect-bio">${(Array.isArray(a.passport) ? a.passport : []).map(t => `<div>${esc(t)}</div>`).join('')}</div>
-<div class="inspect-track"><span class="inspect-track-label">ТРЕК ДОМА</span><span>${esc(a.track)}</span><span class="track-tag">${esc(a.trackTag)}</span>${ticks(i, 28)}</div>
+  const specs = (Array.isArray(a.specs) ? a.specs : []).slice(0, 3).map(s => `<div><small>${esc(s.k)}</small>${esc(s.v)}</div>`).join('');
+  const points = (Array.isArray(a.rolePoints) ? a.rolePoints : []).slice(0, 3).map(t => `<div>${esc(t)}</div>`).join('');
+  const player = audioHtml(a, i, ' inspect-audio', 28, '<div class="audio-line"><input type="range" min="0" max="1000" value="0" aria-label="Позиция трека" disabled><span class="audio-time"></span></div>');
+  scroller.innerHTML = `<div class="inspect-media">${engraving(r, a)}<span class="inspect-daiji"><b>${r.daiji}</b>${esc(a.archetypeCode)}</span>${gallery}</div>
+<div class="inspect-series"><span>ПЯТЬ ГРАНЕЙ JK · ${esc(a.archetypeCode)}</span>${status(a)}</div>
+<h3 class="inspect-name">${esc(a.name)}</h3><div class="inspect-character">${esc(a.shadeTitle)}</div>
+<div class="inspect-specs">${specs}</div><div class="inspect-points">${points}</div>${player}
 ${url && !/^https:\/\/t\.me\/?$/i.test(url) ? `<a class="inspect-tg-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">НАПИСАТЬ В TELEGRAM</a>` : ''}
-<div class="inspect-footer"><span>DEALER ARCHIVE // EST. ${esc(year)} // ${pad(i + 1)}</span>${sealHtml(a)}</div>`;
+<div class="inspect-footer"><span>DEALER ARCHIVE // 07.07.2022 // ${pad(i + 1)}</span>${sealHtml(a)}</div>`;
+  failed.clear(); setPhotoMode(photos.length > 0); paintAudio();
   if (photos.length) showSlide(0);
   markSeen(i); syncSeals(); cardSound(); haptic(10);
   returnFocus = document.activeElement;
@@ -214,8 +274,13 @@ function closeInspect() {
 }
 layer.addEventListener('click', e => {
   if (e.target.closest('.inspect-close, .inspect-backdrop')) return closeInspect();
+  const play = e.target.closest('.pass-audio-btn');
+  if (play) return toggleTrack(Number(play.closest('[data-track]').dataset.track));
   const nav = e.target.closest('[data-step]');
   if (nav) showSlide(slide + Number(nav.dataset.step));
+});
+layer.addEventListener('input', e => {
+  if (e.target.matches('.audio-line input') && audio && Number.isFinite(audio.duration)) audio.currentTime = e.target.value / 1000 * audio.duration;
 });
 sheet.addEventListener('touchstart', e => {
   drag = e.touches.length === 1 && narrow.matches && scroller.scrollTop <= 0
@@ -273,7 +338,9 @@ hand.addEventListener('pointermove', e => {
 });
 hand.addEventListener('pointerleave', resetTilt);
 hand.addEventListener('click', e => {
-  if (justSwiped || e.target.closest('.secret-seal, .pass-tg-link')) return;
+  const play = e.target.closest('.pass-audio-btn');
+  if (play) { e.stopPropagation(); if (!justSwiped) toggleTrack(Number(play.closest('[data-track]').dataset.track)); return; }
+  if (justSwiped || e.target.closest('.pass-audio, .secret-seal, .pass-tg-link')) return;
   const card = e.target.closest('.dealer-card');
   if (!card) return;
   const i = Number(card.dataset.index);
@@ -323,9 +390,11 @@ document.addEventListener('click', e => { // core.js собирает печат
   if (e.target.closest('.secret-seal[data-seal="2"]')) setTimeout(syncSeals, 60);
 }, true);
 setActive(active, { silent: true });
+paintAudio();
 W.onRoomEnter('dossier', () => { syncSeals(); deal(); });
 W.onRoomLeave('dossier', () => {
-  stopDeal(); closeInspect(); resetTilt();
+  stopDeal(); closeInspect(); resetTilt(); stopTrack();
+  hand.classList.remove('is-shuffling');
   cards.forEach((_, i) => flip(i, false));
   start = null;
 });
