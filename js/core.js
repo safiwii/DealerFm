@@ -124,7 +124,7 @@ const SFX = {
   seat() { tone(58, .9, .4, 'sine', 44); tone(110, .8, .07, 'triangle', 108); tone(164.8, .8, .045, 'sine', 164, .05); }
 };
 function playSfx(name) { if (ac && !muted && SFX[name]) SFX[name](); }
-function setHoldTension(v) {
+function setHoldTension(v, base = 46) {
   if (!ac || (!tension && v <= 0)) return;
   if (!tension) {
     const g = gain(0, master), f = filter('lowpass', 60, g), o = osc('sawtooth', 46, f);
@@ -134,7 +134,7 @@ function setHoldTension(v) {
   const t = ac.currentTime, x = tension;
   x.g.gain.setTargetAtTime(muted ? 0 : v * .16, t, .06);
   x.f.frequency.setTargetAtTime(60 + v * 240, t, .06);
-  x.o.frequency.setTargetAtTime(46 + v * 12, t, .1);
+  x.o.frequency.setTargetAtTime(base + v * 12, t, .1);
   if (v <= 0) { x.o.stop(t + .35); tension = null; }
 }
 function startAmbient() {
