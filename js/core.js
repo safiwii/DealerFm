@@ -118,7 +118,10 @@ const SFX = {
   water() { tone(220, .35, .25, 'sine', 70); },
   lantern() { tone(620, .14, .12, 'triangle', 600); tone(1240, .09, .05); },
   vinyl() { hiss(.012, .3, 'bandpass', 2200); },
-  seal() { tone(1046.5, 1.3, .12); tone(1568, 1.1, .07, 'sine', 1568, .03); }
+  seal() { tone(1046.5, 1.3, .12); tone(1568, 1.1, .07, 'sine', 1568, .03); },
+  stamp() { tone(76, .14, .2, 'sine', 44); hiss(.06, .025, 'bandpass', 1100); },
+  drop() { tone(620, .06, .04, 'sine', 380); },
+  seat() { tone(58, .9, .4, 'sine', 44); tone(110, .8, .07, 'triangle', 108); tone(164.8, .8, .045, 'sine', 164, .05); }
 };
 function playSfx(name) { if (ac && !muted && SFX[name]) SFX[name](); }
 function setHoldTension(v) {
@@ -404,7 +407,7 @@ window.DealerWorld = {
   getCurrentRoom: () => current,
   onRoomEnter: (id, cb) => hook('enter', id, cb),
   onRoomLeave: (id, cb) => hook('leave', id, cb),
-  audio: { get isMuted() { return muted; }, unlockAndStart, toggleMute, duckAmbient, playSfx },
+  audio: { get isMuted() { return muted; }, unlockAndStart, toggleMute, duckAmbient, playSfx, holdTension: setHoldTension },
   seals: { has: n => found.has(Number(n)), collect, count: () => found.size, getAll: () => [...found].sort(), isArchiveUnlocked: () => archive, unlockArchive },
   utils: { normalizeUrl, escapeHtml, setScrollLock, triggerHaptic, formatTime }
 };
