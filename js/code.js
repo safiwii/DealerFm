@@ -59,12 +59,13 @@ function paint(now) {
   rings = rings.filter(r => now - r.t < r.dur);
   rings.forEach(r => {
     if (now < r.t) return;
-    const p = (now - r.t) / r.dur, rx = 6 + (1 - Math.pow(1 - p, 3)) * r.max, ry = rx / 2.9;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = (1 - p) * (r.red ? .78 : .5); ctx.strokeStyle = r.red ? '#9e2a3b' : '#d8e2ee';
-    ctx.beginPath(); ctx.ellipse(r.x, r.y, rx, ry, 0, 0, 6.283); ctx.stroke();
-    ctx.globalAlpha = (1 - p) * .22; ctx.strokeStyle = '#e6edf7';
-    ctx.beginPath(); ctx.ellipse(r.x, r.y + 1.5, rx, ry, 0, .35, 2.8); ctx.stroke();
+    const p = (now - r.t) / r.dur, rx = 6 + (1 - Math.pow(1 - p, 3)) * r.max, ry = rx / 2.9, tone = r.red ? '158,42,59' : '216,226,238';
+    const light = ctx.createLinearGradient(r.x - rx, r.y - ry, r.x + rx, r.y + ry);
+    light.addColorStop(0, `rgba(${tone},1)`); light.addColorStop(.55, `rgba(${tone},.5)`); light.addColorStop(1, `rgba(${tone},.08)`);
+    ctx.strokeStyle = light; ctx.beginPath(); ctx.ellipse(r.x, r.y, rx, ry, 0, 0, 6.283);
+    const a = (1 - p) * (r.red ? 1 : .85);
+    ctx.lineWidth = 3; ctx.globalAlpha = a * .22; ctx.stroke();
+    ctx.lineWidth = 1; ctx.globalAlpha = a * .72; ctx.stroke();
   });
   ctx.globalAlpha = 1;
   raf = rings.length ? requestAnimationFrame(paint) : 0; // в тишине цикла нет
@@ -92,7 +93,7 @@ function stopWater() {
 /* ---------- разметка ---------- */
 const root = el('div', 'code-root'), content = el('div', 'code-content');
 const head = el('header', 'code-head');
-head.append(el('p', 'code-arch', `02 // CODE · РЕДАКЦИЯ ${edition}`), el('h2', 'code-title', 'КОДЕКС ЗА ДВЕРЬЮ'));
+head.append(el('h2', 'code-arch', `РЕДАКЦИЯ ${edition} · КОДЕКС ЗА ДВЕРЬЮ`));
 const rail = el('nav', 'code-rail'), track = el('span', 'code-track'), fill = el('i', 'code-fill');
 rail.setAttribute('aria-label', 'Пункты кодекса');
 track.append(fill); rail.append(track);
@@ -120,10 +121,22 @@ function reflection(roman) {
   return zone;
 }
 
+/* цифра и отражение делят одну базовую линию, поэтому шов не зависит от шрифта */
+function numeralArt(roman, i) {
+  const art = svg('svg', { viewBox: '0 0 200 200' }), defs = svg('defs', {});
+  const wet = svg('linearGradient', { id: `codeWet${i}`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 100, x2: 0, y2: 6 });
+  [[0, .16], [.42, .05], [.82, 0]].forEach(([offset, a]) => wet.append(svg('stop', { offset, 'stop-color': '#d8e2ee', 'stop-opacity': a })));
+  const word = fill => { const t = svg('text', { x: 100, y: 100, 'text-anchor': 'middle', fill }); t.textContent = roman; return t; };
+  const mirror = svg('g', { transform: 'translate(0 178) scale(1 -.78)' });
+  mirror.append(word(`url(#codeWet${i})`)); defs.append(wet);
+  art.append(defs, word('rgba(216,226,238,.22)'), mirror, svg('path', { d: 'M34 100.5H166', class: 'code-waterline' }));
+  return art;
+}
+
 rules.forEach((r, i) => {
   const li = el('li', r.critical ? 'code-rule is-critical' : 'code-rule'); li.dataset.i = i;
   const numeral = el('div', 'code-numeral'); numeral.setAttribute('aria-hidden', 'true');
-  numeral.append(el('span', '', r.roman), el('span', 'code-mirror', r.roman));
+  numeral.append(numeralArt(r.roman, i));
   const body = el('div', 'code-body'), meta = el('p', 'code-meta'), kanji = el('span', 'code-kanji', r.kanji);
   kanji.setAttribute('aria-hidden', 'true');
   meta.append(kanji, el('span', 'code-dash'), el('span', 'code-stamp', r.stamp));
@@ -183,7 +196,7 @@ if (pass) input.value = pass.nick;
 const roleButtons = ['member', 'guest'].map(r => {
   const b = button('code-role', r.toUpperCase());
   b.setAttribute('aria-pressed', String(r === role));
-  b.addEventListener('click', () => { role = r; roleButtons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  b.addEventListener('click', () => { role = r; closeSheet(); roleButtons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   roles.append(b); return b;
 });
 form.append(input, roles);
@@ -195,35 +208,71 @@ const ridges = [10, 18, 26, 34, 42].map(r => `M${64 - r} ${64 + r * .7}V60A${r} 
 ridges.forEach(d => ringSvg.append(svg('path', { d, class: 'code-ridge' })));
 const arcs = ridges.map(d => svg('path', { d, class: 'code-arc', pathLength: 100 }));
 ringSvg.append(...arcs); holdBtn.append(ringSvg, el('span', 'code-seal-kanji', '印'));
+const mark = svg('g', { class: 'code-mark' });
+const blot = (radius, rough) => 'M' + Array.from({ length: 48 }, (_, k) => {
+  const t = k / 48 * 6.283, d = radius + ((k * 37) % 9 - 4) * rough;
+  return `${(64 + Math.cos(t) * d).toFixed(1)} ${(64 + Math.sin(t) * d).toFixed(1)}`;
+}).join('L') + 'Z';
+mark.append(svg('path', { d: blot(57, .7), class: 'code-mark-a' }), svg('path', { d: blot(50, .35), class: 'code-mark-b' }));
+[[20, 30, 2.2], [112, 46, 1.4], [98, 108, 2.6], [26, 104, 1.2], [66, 4, 1.6]].forEach(([cx, cy, r]) => mark.append(svg('circle', { cx, cy, r })));
+ringSvg.append(mark);
 const status = el('p', 'code-status', HINT);
 status.setAttribute('aria-live', 'polite');
 input.addEventListener('input', () => { status.textContent = HINT; });
 
-const done = el('div', 'code-done'), imprint = el('p', 'code-imprint'), card = el('div', 'code-pass');
-const actions = el('div', 'code-actions'), preview = el('img', 'code-preview'), tip = el('p', 'code-tip', 'Удерживайте картинку, чтобы сохранить');
-preview.alt = 'Ваш CODE PASS'; preview.hidden = tip.hidden = true;
-[['СОХРАНИТЬ PASS · 4:5', 1350], ['9:16', 1920]].forEach(([label, height]) => {
-  const b = button('code-act', label); b.addEventListener('click', () => exportPass(height)); actions.append(b);
+const done = el('div', 'code-done'), card = el('div', 'code-pass');
+const actions = el('div', 'code-actions'), formats = el('div', 'code-roles');
+const saveBtn = button('code-save', 'СОХРАНИТЬ PASS'), edit = button('code-edit', 'ИЗМЕНИТЬ НИК');
+let format = 1350, previewUrl = '';
+const formatButtons = [['4:5 · ПОСТ', 1350], ['9:16 · СТОРИС', 1920]].map(([label, height]) => {
+  const b = button('code-role', label);
+  b.setAttribute('aria-pressed', String(height === format));
+  b.addEventListener('click', () => { format = height; closeSheet(); formatButtons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  formats.append(b); return b;
 });
-const edit = button('code-act', 'ИЗМЕНИТЬ НИК');
-actions.append(edit);
+saveBtn.addEventListener('click', () => exportPass());
+actions.append(formats, saveBtn, edit);
+
+/* запасной путь для WebView: готовая картинка в отдельном окне */
+const sheet = el('div', 'code-sheet'), panel = el('div', 'code-panel'), shut = button('code-shut', '×');
+const shot = el('img', 'code-preview');
+shot.alt = 'Ваш CODE PASS'; shut.setAttribute('aria-label', 'Закрыть'); sheet.hidden = true;
+panel.append(shut, shot, el('p', 'code-tip', 'Зажми картинку -> Сохранить')); sheet.append(panel); document.body.append(sheet);
+function closeSheet() {
+  sheet.hidden = true; shot.removeAttribute('src');
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = '';
+}
+shut.addEventListener('click', closeSheet);
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
 const next = button('code-next', '03 // ALLIANCE →');
 next.dataset.goRoom = 'alliance';
 next.append(el('small', '', '13 ДОМОВ · 02 ПРОЕКТА'));
-done.append(imprint, card, actions, preview, tip);
-ritual.append(el('p', 'code-caption', 'ПОДТВЕРЖДЕНИЕ КОДЕКСА · УДЕРЖИВАЙ ПЕЧАТЬ'), form, holdBtn, status, done, next);
+done.append(card, actions);
+card.addEventListener('contextmenu', e => e.preventDefault());
+const CAPTION = 'ПОДТВЕРЖДЕНИЕ КОДЕКСА · УДЕРЖИВАЙ ПЕЧАТЬ', caption = el('p', 'code-caption', CAPTION);
+ritual.append(caption, form, holdBtn, status, done, next);
 
-function avatarImg(cls) {
-  const img = el('img', cls); img.alt = '';
-  img.addEventListener('error', () => img.remove());
-  img.src = AVATAR; return img;
+let avatarNodes = null;
+function avatars() { // грузятся заранее и переиспользуются: карта выезжает сразу с фото
+  if (!avatarNodes) avatarNodes = ['code-pass-bg', 'code-medal'].map(cls => {
+    const img = el('img', cls);
+    img.alt = ''; img.draggable = false; img.loading = 'eager'; img.decoding = 'sync';
+    img.addEventListener('error', () => { img.bad = true; img.remove(); });
+    img.src = AVATAR;
+    if (img.decode) img.decode().catch(() => {});
+    return img;
+  });
+  return avatarNodes.map(img => img.bad ? '' : img);
 }
 function buildCard() {
+  const [silhouette, medal] = avatars();
   const top = el('div', 'code-pass-top'), mid = el('div'), foot = el('div', 'code-pass-foot');
-  top.append(el('span', '', 'DEALER FAMILY · EST. 07.07.2022'), avatarImg('code-medal'));
+  top.append(el('span', '', 'DEALER FAMILY · EST. 07.07.2022'), medal);
   mid.append(el('p', 'code-nick', shownName()), el('p', 'code-pass-line', statusLine()), el('p', 'code-pass-line', passNo()));
   foot.append(el('span', '', signed()), el('span', 'code-star', 'ST★R'));
-  card.textContent = ''; card.append(avatarImg('code-pass-bg'), top, mid, foot);
+  card.textContent = ''; card.append(silhouette, top, mid, foot);
 }
 const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 function drawPass(height, avatar) {
@@ -252,21 +301,32 @@ function drawPass(height, avatar) {
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
 let exporting = false;
-async function exportPass(height) {
+async function exportPass() {
   if (exporting || !pass) return;
   exporting = true;
+  const height = format, ratio = height === 1350 ? '4:5' : '9:16', owner = pass, saved = `PASS · ${ratio} СОХРАНЁН`;
   try {
-    if (document.fonts) await Promise.all([document.fonts.load('700 84px Unbounded', shownName()), document.fonts.load('400 30px "JetBrains Mono"')]).catch(() => {});
+    if (document.fonts) {
+      await Promise.all([document.fonts.load('700 84px Unbounded', shownName()), document.fonts.load('400 30px "JetBrains Mono"')]).catch(() => {});
+      await document.fonts.ready;
+    }
     const avatar = await loadImage(AVATAR);
     let blob;
-    try { blob = await drawPass(height, avatar); } catch (e) { blob = await drawPass(height, null); } // file:// не даёт читать картинку
-    if (!blob || !pass) return;
-    const name = `dealer-code-pass-${pass.time.replace(':', '')}.png`;
-    if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
-    preview.src = URL.createObjectURL(blob); preview.hidden = tip.hidden = false;
+    try { blob = await drawPass(height, avatar); } catch (e) { blob = await drawPass(height, null); }
+    if (!blob || pass !== owner) return;
+    const name = `dealer-code-pass-${ratio.replace(':', 'x')}.png`;
     const file = window.File ? new File([blob], name, { type: 'image/png' }) : null;
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
-    else { const a = el('a'); a.href = preview.src; a.download = name; document.body.append(a); a.click(); a.remove(); }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); W.toast(saved); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    closeSheet(); previewUrl = URL.createObjectURL(blob);
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      shot.style.aspectRatio = `1080 / ${height}`; shot.src = previewUrl; sheet.hidden = false;
+    } else {
+      const link = el('a'); link.href = previewUrl; link.download = name;
+      document.body.append(link); link.click(); link.remove(); W.toast(saved);
+    }
   } catch (e) {
     W.toast('Не удалось собрать PASS, сделайте скриншот');
   } finally { exporting = false; }
@@ -275,7 +335,7 @@ async function exportPass(height) {
 const paintArc = () => arcs.forEach(a => { a.style.strokeDashoffset = String(100 * (1 - value)); });
 function showAccepted() {
   value = 1; paintArc(); buildCard();
-  imprint.textContent = `ПОДПИСАНО · ${pass.time}`;
+  caption.textContent = `ПОДПИСАНО · ${pass.time}`; holdBtn.classList.add('is-stamped');
   ritual.classList.add('is-accepted');
   if (zone && !known) zone.classList.add('is-hinting');
 }
@@ -291,16 +351,20 @@ function accept() {
   holding = false; W.audio.holdTension(0);
   const d = new Date(), time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   pass = { nick: cleanNick(input.value), role, time }; accepted = true; savePass(pass);
-  input.blur(); showAccepted();
-  ritual.classList.remove('is-slam'); void ritual.offsetWidth; ritual.classList.add('is-slam');
-  sfx('seat'); heavy(); ripple(imprint);
+  input.blur();
+  const before = holdBtn.getBoundingClientRect().top;
+  showAccepted();
+  scroller.scrollTop += holdBtn.getBoundingClientRect().top - before; // оттиск остаётся под пальцем
+  ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit'); void ritual.offsetWidth;
+  ritual.classList.add('is-slam'); holdBtn.classList.add('is-hit');
+  sfx('slam'); heavy(); ripple(holdBtn); later(() => ripple(holdBtn), 110);
 }
 function holdFrame(now) {
   const dt = Math.max(0, now - last); last = now; holdRaf = 0;
   value = Math.min(1, Math.max(0, value + (holding ? dt : -3 * dt) / 1200));
   paintArc();
   if (holding) {
-    W.audio.holdTension(value * .37, 65);
+    W.audio.holdTension(value * .5, 65, 62); // 65 -> 96 Гц
     if (value >= 1) return accept();
     if (now - tickAt >= 280) { tickAt = now; ripple(holdBtn); tap(); }
   }
@@ -321,7 +385,8 @@ holdBtn.addEventListener('click', () => { if (reduced.matches && !accepted) acce
 ['contextmenu', 'selectstart'].forEach(n => holdBtn.addEventListener(n, e => e.preventDefault()));
 edit.addEventListener('click', () => {
   pass = null; accepted = false; savePass(null); value = 0; paintArc();
-  ritual.classList.remove('is-accepted', 'is-slam'); preview.hidden = tip.hidden = true;
+  ritual.classList.remove('is-accepted', 'is-slam'); holdBtn.classList.remove('is-stamped', 'is-hit');
+  caption.textContent = CAPTION; closeSheet();
   status.textContent = HINT; input.focus({ preventScroll: true });
 });
 
@@ -366,10 +431,10 @@ function leave() {
   timers.forEach(clearTimeout); timers.clear();
   release(); cancelAnimationFrame(holdRaf); holdRaf = 0;
   if (!accepted) { value = 0; paintArc(); }
-  stopWater(); stopVideo();
+  stopWater(); stopVideo(); closeSheet();
 }
 W.onRoomEnter('code', () => {
-  leave(); playVideo(); active = -1; struck.clear();
+  leave(); playVideo(); avatars(); active = -1; struck.clear();
   known = W.seals.has(3);
   if (seal && known) arm();
   if (!window.IntersectionObserver) { items.forEach(li => li.classList.add('is-focus')); return; }
