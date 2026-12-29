@@ -64,19 +64,19 @@ function ensureAudio() {
 const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
 function filter(type, f, to) { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.connect(to); return n; }
 function osc(type, f, to) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); return o; }
-function voice(src, env, t, dur, peak, out, offset) {
+function voice(src, env, t, dur, peak, out, offset, rise = .012) {
   const end = t + Math.max(dur, .06);
   env.gain.setValueAtTime(.0001, t);
-  env.gain.linearRampToValueAtTime(peak, t + .012);
+  env.gain.linearRampToValueAtTime(peak, t + rise);
   env.gain.exponentialRampToValueAtTime(.0001, end);
   env.connect(out);
   src.onended = () => { src.disconnect(); env.disconnect(); };
   src.start(t, offset); src.stop(end + .03);
 }
-function tone(f, dur, peak, type = 'sine', to = f, at = 0, out = master) {
+function tone(f, dur, peak, type = 'sine', to = f, at = 0, out = master, rise) {
   const t = ac.currentTime + at, env = gain(0), o = osc(type, f, env);
   o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  voice(o, env, t, dur, peak, out, 0);
+  voice(o, env, t, dur, peak, out, 0, rise);
   return o;
 }
 function hiss(dur, peak, type, f, to = f, at = 0, out = master) {
@@ -119,12 +119,13 @@ const SFX = {
   lantern() { tone(620, .14, .12, 'triangle', 600); tone(1240, .09, .05); },
   vinyl() { hiss(.012, .3, 'bandpass', 2200); },
   seal() { tone(1046.5, 1.3, .12); tone(1568, 1.1, .07, 'sine', 1568, .03); },
-  stamp() { tone(76, .14, .2, 'sine', 44); hiss(.06, .025, 'bandpass', 1100); },
+  slam() { tone(105, .22, .7, 'sine', 42, 0, master, .004); hiss(.06, .22, 'lowpass', 550, 420); },
+  stamp() { tone(76, .14, .34, 'sine', 44); hiss(.06, .025, 'bandpass', 1100); },
   drop() { tone(620, .06, .04, 'sine', 380); },
   seat() { tone(58, .9, .4, 'sine', 44); tone(110, .8, .07, 'triangle', 108); tone(164.8, .8, .045, 'sine', 164, .05); }
 };
 function playSfx(name) { if (ac && !muted && SFX[name]) SFX[name](); }
-function setHoldTension(v, base = 46) {
+function setHoldTension(v, base = 46, rise = 12) {
   if (!ac || (!tension && v <= 0)) return;
   if (!tension) {
     const g = gain(0, master), f = filter('lowpass', 60, g), o = osc('sawtooth', 46, f);
@@ -134,7 +135,7 @@ function setHoldTension(v, base = 46) {
   const t = ac.currentTime, x = tension;
   x.g.gain.setTargetAtTime(muted ? 0 : v * .16, t, .06);
   x.f.frequency.setTargetAtTime(60 + v * 240, t, .06);
-  x.o.frequency.setTargetAtTime(base + v * 12, t, .1);
+  x.o.frequency.setTargetAtTime(base + v * rise, t, .1);
   if (v <= 0) { x.o.stop(t + .35); tension = null; }
 }
 function startAmbient() {
