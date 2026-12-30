@@ -214,3 +214,26 @@ body.in-code #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)
 .wet-k{fill:#e6edf7;font:15px var(--kanji)}
 .code-done{scroll-margin-top:calc(env(safe-area-inset-top) + 122px);--pw:max(236px,min(320px,calc((var(--app-vh,1vh) * 100 - 346px) * .8),calc(100vw - 44px)))}
 .code-root .code-caption{white-space:pre-line;line-height:1.9}
+
+/* микро-патч: отступ, тап, оттиск, блик, удар */
+.code-ritual:not(.is-accepted) .code-next{margin-top:22px}
+.code-root button,.code-sheet button{-webkit-tap-highlight-color:transparent}
+.code-wet{width:50px;height:50px;overflow:visible}
+.wet-core{fill:rgba(4,6,11,.85)}
+.wet-a{fill:none;stroke:#9ec0ee;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:58 11 22 9 71 13 34 10 49 12}
+.wet-a2{fill:none;stroke:#4b8fe8;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:24 96 40 130}
+.wet-b{fill:none;stroke:rgba(230,237,247,.55);stroke-width:2;stroke-dasharray:none}
+.wet-c{fill:none;stroke:#b9d2f4;stroke-width:2.2}
+.wet-k{fill:#eef4fc;font:40px var(--kanji)}
+.wet-d{fill:#9ec0ee}
+.code-pass>.code-shine{background:linear-gradient(115deg,transparent 34%,rgba(220,234,255,.22) 47%,rgba(75,143,232,.2) 56%,transparent 68%);transition:opacity .32s,transform .32s}
+.code-pass.is-touched>.code-shine{opacity:1;transition:opacity .12s}
+.code-pass.is-sweep>.code-shine{animation:codeSweep .9s ease-out .3s}
+.code-done .code-pass{transition:transform .32s var(--ease-silk),width .36s var(--ease-silk),border-color .36s}
+.code-done .code-pass.is-touched{transition:transform .08s linear}
+.code-root .code-hold.is-hit{animation:codeHit 220ms cubic-bezier(.4,0,.3,1)}
+.is-slam{animation:codeShake 100ms linear .12s 1}
+@keyframes codeSweep{from{opacity:1;transform:translate3d(-60%,0,0)}85%{opacity:1}to{opacity:0;transform:translate3d(60%,0,0)}}
+@keyframes codeHit{0%{transform:scale(1.18)}62%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes codeShake{25%{transform:translate(-2.5px,1px)}75%{transform:translate(2.5px,-1px)}}
+@media (prefers-reduced-motion:reduce){.is-slam,.code-root .code-hold.is-hit,.code-pass>.code-shine{animation:none!important}.code-done .code-pass{transition:none}}
