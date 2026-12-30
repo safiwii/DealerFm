@@ -207,10 +207,19 @@ form.append(input, roles);
 const holdBtn = button('code-hold');
 holdBtn.setAttribute('aria-label', 'Удерживайте, чтобы подписать кодекс');
 const ringSvg = svg('svg', { viewBox: '0 0 128 128', 'aria-hidden': 'true' });
-const ridges = [10, 18, 26, 34, 42].map(r => `M${64 - r} ${64 + r * .7}V60A${r} ${r} 0 0 1 ${64 + r} 60V${64 + r * .7}`).concat('M3 3H125V125H3Z');
-ridges.forEach(d => ringSvg.append(svg('path', { d, class: 'code-ridge' })));
-const arcs = ridges.map(d => svg('path', { d, class: 'code-arc', pathLength: 100 }));
-ringSvg.append(...arcs); holdBtn.append(ringSvg, el('span', 'code-seal-kanji', '印'));
+const defs = svg('defs', {}), ringTone = svg('linearGradient', { id: 'codeRing', x1: 0, y1: 1, x2: 1, y2: 0 });
+[['0', '#4b8fe8'], ['1', '#e6edf7']].forEach(([offset, color]) => ringTone.append(svg('stop', { offset, 'stop-color': color })));
+const fillClip = svg('clipPath', { id: 'codeFill' }), level = svg('rect', { x: 0, y: 96, width: 128, height: 128 });
+fillClip.append(level); defs.append(ringTone, fillClip);
+const live = svg('g', { 'clip-path': 'url(#codeFill)' });
+ringSvg.append(defs, svg('circle', { cx: 64, cy: 64, r: 54, class: 'code-ticks' }));
+[10, 18, 26, 34, 42].forEach(r => {
+  const d = `M${64 - r} ${64 + r * .7}V60A${r} ${r} 0 0 1 ${64 + r} 60V${64 + r * .7}`;
+  ringSvg.append(svg('path', { d, class: 'code-ridge' })); live.append(svg('path', { d, class: 'code-ridge-live' }));
+});
+const arc = svg('path', { d: 'M64 3a61 61 0 1 1-.1 0', class: 'code-arc', pathLength: 100 });
+ringSvg.append(live, arc);
+holdBtn.append(ringSvg, el('span', 'code-seal-kanji', '印'));
 
 const done = el('div', 'code-done'), card = el('div', 'code-pass');
 const actions = el('div', 'code-actions'), formats = el('div', 'code-roles'), row = el('div', 'code-row');
@@ -251,7 +260,12 @@ const next = button('code-next', '03 // ALLIANCE →');
 next.dataset.goRoom = 'alliance';
 next.append(el('small', '', '13 ДОМОВ · 02 ПРОЕКТА'));
 const signedBar = el('div', 'code-signed'), signedText = el('span');
-signedBar.append(el('b', '', '印'), signedText, el('i'));
+const wet = svg('svg', { viewBox: '0 0 48 48', class: 'code-wet', 'aria-hidden': 'true' });
+const wetKanji = svg('text', { x: 24, y: 29.5, 'text-anchor': 'middle', transform: 'rotate(-6 24 24)', class: 'wet-k' });
+wetKanji.textContent = '印';
+wet.append(svg('circle', { cx: 24, cy: 24, r: 22, class: 'wet-a' }), svg('circle', { cx: 24, cy: 24, r: 18.5, class: 'wet-b' }),
+  svg('rect', { x: 14, y: 14, width: 20, height: 20, transform: 'rotate(-6 24 24)', class: 'wet-c' }), wetKanji);
+signedBar.append(wet, signedText, el('i'));
 const frame = el('div', 'code-frame'), shine = el('span', 'code-shine'), vert = el('span', 'code-vert', 'd07 · 証');
 shine.setAttribute('aria-hidden', 'true'); vert.setAttribute('aria-hidden', 'true');
 frame.append(card); done.append(signedBar, frame, actions);
@@ -267,7 +281,7 @@ function settle() { card.classList.remove('is-touched'); card.style.transform = 
 ['pointerdown', 'pointermove'].forEach(n => card.addEventListener(n, tilt));
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => card.addEventListener(n, settle));
 card.addEventListener('contextmenu', e => e.preventDefault());
-const CAPTION = 'ПОДТВЕРЖДЕНИЕ КОДЕКСА · УДЕРЖИВАЙ ОТПЕЧАТОК', caption = el('p', 'code-caption', CAPTION);
+const CAPTION = 'ПОДТВЕРЖДЕНИЕ КОДЕКСА\nУДЕРЖИВАЙ ОТПЕЧАТОК', caption = el('p', 'code-caption', CAPTION);
 ritual.append(caption, form, holdBtn, done, next);
 
 let avatarNodes = null;
@@ -282,12 +296,13 @@ function avatars() { // грузятся заранее и переисполь�
   });
   return avatarNodes.map(img => img.bad ? '' : img);
 }
+const pair = (a, b) => { const s = el('span', 'code-pair'); s.append(el('span', '', a), el('i', '', ' · '), el('span', '', b)); return s; };
 function buildCard() {
   const [silhouette, medal] = avatars();
   const top = el('div', 'code-pass-top'), mid = el('div'), foot = el('div', 'code-pass-foot');
-  top.append(el('span', '', 'DEALER FAMILY · EST. 07.07.2022'), medal);
+  top.append(pair('DEALER FAMILY', 'EST. 07.07.2022'), medal);
   mid.append(el('p', 'code-nick', shownName()), el('p', 'code-pass-line', statusLine()), el('p', 'code-pass-line', passNo()));
-  foot.append(el('span', '', signed()), el('span', 'code-star', 'ST★R'));
+  foot.append(pair('印 · КОДЕКС ПОДПИСАН', edition), el('span', 'code-star', 'ST★R'));
   card.textContent = ''; card.append(silhouette, top, mid, foot, vert, shine);
 }
 const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -345,8 +360,13 @@ function openSheet(blob, height) {
   shot.style.aspectRatio = `1080 / ${height}`; shot.src = previewUrl;
   sheetShare.hidden = !canShareFiles(); sheet.hidden = false;
 }
+let isExporting = false;
 async function pick(share) {
-  if (!pass) return;
+  if (isExporting || !pass) return;
+  isExporting = true;
+  const buttons = [saveBtn, shareBtn, sheetShare], pressed = share ? (sheet.hidden ? shareBtn : sheetShare) : saveBtn, label = pressed.textContent;
+  buttons.forEach(b => { b.style.minWidth = `${b.offsetWidth}px`; b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+  pressed.textContent = 'ГОТОВЛЮ...';
   const height = format, ratio = height === 1350 ? '4:5' : '9:16', name = `dealer-code-pass-${ratio.replace(':', 'x')}.png`;
   try {
     const blob = await render(height);
@@ -354,17 +374,24 @@ async function pick(share) {
     if (share) {
       try { await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] }); }
       catch (e) { if (!e || e.name !== 'AbortError') openSheet(blob, height); }
-      return;
+    } else if (downloadBlocked()) {
+      openSheet(blob, height);
+    } else {
+      const url = URL.createObjectURL(blob), link = el('a');
+      link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      W.toast(`PASS СОХРАНЁН · ${ratio}`);
+      await new Promise(ok => setTimeout(ok, 800)); // защита от повторного скачивания
     }
-    if (downloadBlocked()) return openSheet(blob, height);
-    const url = URL.createObjectURL(blob), link = el('a');
-    link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    W.toast(`PASS СОХРАНЁН · ${ratio}`);
-  } catch (e) { W.toast('Не удалось собрать PASS, сделайте скриншот'); }
+  } catch (e) {
+    W.toast('Не удалось собрать PASS, сделайте скриншот');
+  } finally {
+    isExporting = false; pressed.textContent = label;
+    buttons.forEach(b => { b.disabled = false; b.removeAttribute('aria-busy'); b.style.minWidth = ''; });
+  }
 }
 
-const paintArc = () => arcs.forEach(a => { a.style.strokeDashoffset = String(100 * (1 - value)); });
+const paintArc = () => { arc.style.strokeDashoffset = String(100 * (1 - value)); level.setAttribute('y', 96 - value * 80); };
 function showAccepted() {
   value = 1; paintArc(); buildCard();
   signedText.textContent = `КОДЕКС ПОДПИСАН · ${pass.time}`;
@@ -384,7 +411,7 @@ function accept() {
   holding = false; W.audio.holdTension(0);
   const d = new Date(), time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   pass = { nick: cleanNick(input.value), role, time }; accepted = true; savePass(pass);
-  input.blur();
+  input.blur(); holdBtn.classList.remove('is-holding');
   W.audio.duckAmbient(true); setTimeout(() => W.audio.duckAmbient(false), 450); // удар читается поверх дрона
   ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit'); void ritual.offsetWidth;
   ritual.classList.add('is-slam'); holdBtn.classList.add('is-hit');
@@ -412,10 +439,10 @@ function holdFrame(now) {
 }
 function press() {
   if (accepted || holding || reduced.matches) return;
-  holding = true; last = tickAt = performance.now();
+  holding = true; holdBtn.classList.add('is-holding'); last = tickAt = performance.now();
   if (!holdRaf) holdRaf = requestAnimationFrame(holdFrame);
 }
-function release() { if (holding) { holding = false; W.audio.holdTension(0); } }
+function release() { holdBtn.classList.remove('is-holding'); if (holding) { holding = false; W.audio.holdTension(0); } }
 const isHoldKey = e => e.key === ' ' || e.key === 'Enter';
 holdBtn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); press(); });
 ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(n => holdBtn.addEventListener(n, release));
@@ -472,9 +499,10 @@ function leave() {
   release(); cancelAnimationFrame(holdRaf); holdRaf = 0;
   if (!accepted) { value = 0; paintArc(); }
   stopWater(); stopVideo(); closeSheet();
+  document.body.classList.remove('in-code');
 }
 W.onRoomEnter('code', () => {
-  leave(); playVideo(); avatars(); active = -1; struck.clear();
+  leave(); document.body.classList.add('in-code'); playVideo(); avatars(); active = -1; struck.clear();
   known = W.seals.has(3);
   if (seal && known) arm();
   if (!window.IntersectionObserver) { items.forEach(li => li.classList.add('is-focus')); return; }
