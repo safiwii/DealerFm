@@ -224,7 +224,7 @@ holdBtn.append(ringSvg, el('span', 'code-seal-kanji', '印'));
 const done = el('div', 'code-done'), card = el('div', 'code-pass');
 const actions = el('div', 'code-actions'), formats = el('div', 'code-roles'), row = el('div', 'code-row');
 const saveBtn = button('code-save', 'СОХРАНИТЬ PASS'), shareBtn = button('code-share', 'ПОДЕЛИТЬСЯ'), edit = button('code-edit', 'ИЗМЕНИТЬ НИК');
-let format = 1350, previewUrl = '';
+let format = 1350;
 const formatButtons = [['4:5 · ПОСТ', 1350], ['9:16 · СТОРИС', 1920]].map(([label, height]) => {
   const b = button('code-role', label);
   b.setAttribute('aria-pressed', String(height === format));
@@ -250,8 +250,6 @@ const sheetShare = button('code-share', 'ПОДЕЛИТЬСЯ');
 sheetShare.addEventListener('click', () => pick(true)); panel.append(sheetShare);
 function closeSheet() {
   sheet.hidden = true; shot.removeAttribute('src');
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = '';
 }
 shut.addEventListener('click', closeSheet);
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
@@ -260,26 +258,37 @@ const next = button('code-next', '03 // ALLIANCE →');
 next.dataset.goRoom = 'alliance';
 next.append(el('small', '', '13 ДОМОВ · 02 ПРОЕКТА'));
 const signedBar = el('div', 'code-signed'), signedText = el('span');
-const wet = svg('svg', { viewBox: '0 0 48 48', class: 'code-wet', 'aria-hidden': 'true' });
-const wetKanji = svg('text', { x: 24, y: 29.5, 'text-anchor': 'middle', transform: 'rotate(-6 24 24)', class: 'wet-k' });
+const wet = svg('svg', { viewBox: '0 0 128 128', class: 'code-wet', 'aria-hidden': 'true' });
+const ragged = (radius, rough) => 'M' + Array.from({ length: 48 }, (_, k) => {
+  const t = k / 48 * 6.283, d = radius + ((k * 37) % 9 - 4) * rough;
+  return `${(64 + Math.cos(t) * d).toFixed(1)} ${(64 + Math.sin(t) * d).toFixed(1)}`;
+}).join('L') + 'Z';
+const turn = 'rotate(-4.5 64 64)';
+const wetKanji = svg('text', { x: 64, y: 78, 'text-anchor': 'middle', transform: turn, class: 'wet-k' });
 wetKanji.textContent = '印';
-wet.append(svg('circle', { cx: 24, cy: 24, r: 22, class: 'wet-a' }), svg('circle', { cx: 24, cy: 24, r: 18.5, class: 'wet-b' }),
-  svg('rect', { x: 14, y: 14, width: 20, height: 20, transform: 'rotate(-6 24 24)', class: 'wet-c' }), wetKanji);
+wet.append(svg('circle', { cx: 64, cy: 64, r: 54, class: 'wet-core' }), svg('path', { d: ragged(58, .8), class: 'wet-a' }),
+  svg('path', { d: ragged(55, 1.1), class: 'wet-a2' }), svg('path', { d: ragged(47, .4), class: 'wet-b' }),
+  svg('rect', { x: 39, y: 39, width: 50, height: 50, transform: turn, class: 'wet-c' }), wetKanji);
+[[67, 2, 3.4], [119, 42, 2.6], [101, 114, 3.2], [13, 92, 2.2]].forEach(([cx, cy, r]) => wet.append(svg('circle', { cx, cy, r, class: 'wet-d' })));
 signedBar.append(wet, signedText, el('i'));
 const frame = el('div', 'code-frame'), shine = el('span', 'code-shine'), vert = el('span', 'code-vert', 'd07 · 証');
 shine.setAttribute('aria-hidden', 'true'); vert.setAttribute('aria-hidden', 'true');
 frame.append(card); done.append(signedBar, frame, actions);
 const unit = v => Math.min(1, Math.max(0, v));
-function tilt(e) {
+function tilt(clientX, clientY) {
   if (reduced.matches) return;
-  const box = card.getBoundingClientRect(), x = unit((e.clientX - box.left) / box.width), y = unit((e.clientY - box.top) / box.height);
+  const box = card.getBoundingClientRect(), x = unit((clientX - box.left) / box.width), y = unit((clientY - box.top) / box.height);
   card.classList.remove('is-sweep'); card.classList.add('is-touched');
-  card.style.transform = `perspective(900px) rotateX(${((.5 - y) * 12).toFixed(2)}deg) rotateY(${((x - .5) * 12).toFixed(2)}deg)`;
-  shine.style.transform = `translate3d(${((x - .5) * 60).toFixed(1)}%,0,0)`;
+  card.style.transform = `perspective(850px) rotateX(${((.5 - y) * 14).toFixed(2)}deg) rotateY(${((x - .5) * 14).toFixed(2)}deg)`;
+  shine.style.transform = `translate3d(${((x - .5) * 70).toFixed(1)}%,${((y - .5) * 20).toFixed(1)}%,0)`;
 }
 function settle() { card.classList.remove('is-touched'); card.style.transform = ''; shine.style.transform = ''; }
-['pointerdown', 'pointermove'].forEach(n => card.addEventListener(n, tilt));
-['pointerup', 'pointerleave', 'pointercancel'].forEach(n => card.addEventListener(n, settle));
+// touch-события не обрываются, когда браузер начинает вертикальную прокрутку
+const onTouch = e => tilt(e.touches[0].clientX, e.touches[0].clientY);
+['touchstart', 'touchmove'].forEach(n => card.addEventListener(n, onTouch, { passive: true }));
+['touchend', 'touchcancel'].forEach(n => card.addEventListener(n, settle, { passive: true }));
+card.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tilt(e.clientX, e.clientY); });
+card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') settle(); });
 card.addEventListener('contextmenu', e => e.preventDefault());
 const CAPTION = 'ПОДТВЕРЖДЕНИЕ КОДЕКСА\nУДЕРЖИВАЙ ОТПЕЧАТОК', caption = el('p', 'code-caption', CAPTION);
 ritual.append(caption, form, holdBtn, done, next);
@@ -333,7 +342,7 @@ function drawPass(height, avatar) {
   g.save(); g.translate(w - 96, height - 430); g.rotate(Math.PI / 2); g.font = mono(30); g.fillStyle = 'rgba(216,226,238,.22)'; g.fillText('d07 · 証', 0, 0); g.restore();
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
-const renders = new Map(); // PNG готовится заранее, чтобы клик не терял жест
+let cache = null; // последний PNG: { key, blob, url }
 async function makeBlob(height) {
   if (document.fonts) {
     await Promise.all([document.fonts.load('700 84px Unbounded', shownName()), document.fonts.load('400 30px "JetBrains Mono"')]).catch(() => {});
@@ -342,11 +351,20 @@ async function makeBlob(height) {
   const avatar = await loadImage(AVATAR);
   try { return await drawPass(height, avatar); } catch (e) { return drawPass(height, null); }
 }
-function render(height) {
-  const key = [pass.nick, pass.role, pass.time, height].join('|');
-  if (!renders.has(key)) renders.set(key, makeBlob(height).catch(e => { renders.delete(key); throw e; }));
-  return renders.get(key);
+function dropCache() {
+  if (cache && cache.url) URL.revokeObjectURL(cache.url);
+  cache = null;
 }
+function render(height) {
+  const key = [pass.nick, pass.role, height === 1350 ? '4:5' : '9:16', pass.time].join('|');
+  if (!cache || cache.key !== key) {
+    dropCache();
+    const entry = cache = { key, url: '' };
+    entry.blob = makeBlob(height).catch(e => { if (cache === entry) cache = null; throw e; });
+  }
+  return cache.blob;
+}
+const cacheUrl = blob => cache.url || (cache.url = URL.createObjectURL(blob));
 function canShareFiles() {
   try { return !!(navigator.canShare && window.File && navigator.canShare({ files: [new File([''], 'pass.png', { type: 'image/png' })] })); } catch (e) { return false; }
 }
@@ -356,8 +374,8 @@ function downloadBlocked() {
     (/iPad|iPhone|iPod/.test(ua) && !/Safari\//.test(ua)) || !!(app && app.platform !== 'unknown' && !/desktop|web/i.test(app.platform));
 }
 function openSheet(blob, height) {
-  closeSheet(); previewUrl = URL.createObjectURL(blob);
-  shot.style.aspectRatio = `1080 / ${height}`; shot.src = previewUrl;
+  closeSheet();
+  shot.style.aspectRatio = `1080 / ${height}`; shot.src = cacheUrl(blob);
   sheetShare.hidden = !canShareFiles(); sheet.hidden = false;
 }
 let isExporting = false;
@@ -372,15 +390,16 @@ async function pick(share) {
     const blob = await render(height);
     if (!blob) throw new Error('empty');
     if (share) {
+      pressed.textContent = label; // PNG готов, дальше ждём системное меню
       try { await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] }); }
       catch (e) { if (!e || e.name !== 'AbortError') openSheet(blob, height); }
     } else if (downloadBlocked()) {
       openSheet(blob, height);
     } else {
-      const url = URL.createObjectURL(blob), link = el('a');
-      link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const link = el('a');
+      link.href = cacheUrl(blob); link.download = name; document.body.append(link); link.click(); link.remove();
       W.toast(`PASS СОХРАНЁН · ${ratio}`);
+      pressed.textContent = label;
       await new Promise(ok => setTimeout(ok, 800)); // защита от повторного скачивания
     }
   } catch (e) {
@@ -417,14 +436,14 @@ function accept() {
   ritual.classList.add('is-slam'); holdBtn.classList.add('is-hit');
   sfx('slam'); heavy(); ripple(holdBtn); later(() => ripple(holdBtn), 110);
   const owner = pass, still = reduced.matches;
-  later(() => ritual.classList.add('is-leaving'), still ? 0 : 280);
+  later(() => ritual.classList.add('is-leaving'), still ? 0 : 400); // удар 220ms и пауза 180ms
   later(() => {
     if (pass !== owner) return;
     ritual.classList.remove('is-leaving', 'is-slam'); holdBtn.classList.remove('is-hit');
     showAccepted(); ritual.classList.add('is-entering');
     done.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-    if (!still) card.classList.add('is-sweep');
-  }, still ? 0 : 470);
+    if (!still) { card.classList.remove('is-sweep'); void card.offsetWidth; card.classList.add('is-sweep'); }
+  }, still ? 0 : 590);
 }
 function holdFrame(now) {
   const dt = Math.max(0, now - last); last = now; holdRaf = 0;
@@ -453,7 +472,7 @@ holdBtn.addEventListener('click', () => { if (reduced.matches && !accepted) acce
 edit.addEventListener('click', () => {
   pass = null; accepted = false; savePass(null); value = 0; paintArc();
   ritual.classList.remove('is-accepted', 'is-entering', 'is-slam'); holdBtn.classList.remove('is-hit');
-  renders.clear(); closeSheet();
+  closeSheet(); dropCache(); card.classList.remove('is-sweep');
   input.focus({ preventScroll: true });
 });
 
