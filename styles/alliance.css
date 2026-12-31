@@ -427,105 +427,6 @@ to {
 .lantern-slot,.project-beacon,.al-row {
   scroll-margin-top:calc(var(--al-top-h,150px) + 54px)
 }
-.chochin-wrap {
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  width:68px;
-  --chochin-scale:1.98
-}
-.d1 .chochin-wrap {
-  width:58px
-}
-.d3 .chochin-wrap {
-  width:78px
-}
-.chochin-aura {
-  position:absolute;
-  inset:-28% -45%;
-  background:radial-gradient(closest-side,var(--accent),transparent);
-  opacity:.26
-}
-.is-lit .chochin-aura,.is-match .chochin-aura {
-  opacity:.42
-}
-.chochin-cap {
-  position:relative;
-  z-index:1;
-  width:44%;
-  height:6px;
-  border:1px solid rgba(255,255,255,.14);
-  border-radius:1.5px;
-  background:linear-gradient(#1a1d24,#07080b);
-  box-shadow:0 2px 6px rgba(0,0,0,.7)
-}
-.chochin-body {
-  position:relative;
-  display:block;
-  width:100%;
-  aspect-ratio:3/3.9;
-  border-radius:46%/26%;
-  overflow:hidden;
-  isolation:isolate;
-  background:#d8d4cb;
-  -webkit-mask-image:-webkit-radial-gradient(#fff,#000)
-}
-.chochin-body>* {
-  position:absolute;
-  inset:0;
-  pointer-events:none
-}
-.chochin-tex {
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  transform:scale(var(--chochin-scale));
-  transform-origin:50% 50.5%;
-  filter:grayscale(1) contrast(1.16) brightness(1.06)
-}
-.is-no-tex {
-  background:repeating-linear-gradient(#d8d4cb 0 11px,#a9a59d 11px 12px)
-}
-.chochin-tint {
-  mix-blend-mode:multiply;
-  opacity:.94;
-  background:radial-gradient(ellipse 68% 62% at 50% 48%,var(--accent) 46%,var(--secondary) 90%,var(--bg))
-}
-.chochin-core {
-  mix-blend-mode:screen;
-  opacity:.46;
-  transition:opacity .5s;
-  background:radial-gradient(ellipse 46% 42% at 50% 48%,var(--accent),transparent 72%)
-}
-@supports (color:color-mix(in srgb,red 50%,blue)) {
-  .chochin-tint {
-  background:radial-gradient(ellipse 68% 62% at 50% 48%,color-mix(in srgb,var(--accent) 78%,#fff 22%),var(--accent) 48%,var(--secondary) 88%,var(--bg))
-}
-.chochin-core {
-  background:radial-gradient(ellipse 46% 42% at 50% 48%,color-mix(in srgb,var(--accent) 55%,#fff 45%),transparent 72%)
-}
-.lantern-ribbon {
-  border-color:color-mix(in srgb,var(--accent) 42%,transparent)
-}
-
-}
-.is-lit .chochin-core,.is-match .chochin-core {
-  opacity:.64
-}
-.chochin-shade {
-  box-shadow:inset 0 8px 16px rgba(0,0,0,.55),inset 0 -10px 18px rgba(0,0,0,.6),inset 0 0 14px rgba(0,0,0,.45);
-  border-radius:inherit
-}
-.chochin-kanji {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:var(--ink);
-  opacity:.92;
-  text-shadow:0 0 10px rgba(0,0,0,.55),0 1px 1px rgba(0,0,0,.6);
-  font:600 27px "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif
-}
 #room-alliance .lantern-ribbon {
   width:24px;
   padding:5px 0 6px
@@ -729,4 +630,535 @@ to {
 }
 .al-index h3 {
   padding-top:8px
+}
+
+#room-alliance {
+  --cap-top:7.5%;
+  --cap-bottom:92.5%;
+  --kanji-y:49%;
+  --paper:#c8cdd4;
+  --edge:#333b49;
+  --glow:#a8b2be
+}
+#room-alliance [data-id=ares] {
+  --paper:#d6b877;
+  --edge:#5a2b2b;
+  --glow:#c9a24b
+}
+#room-alliance [data-id=cypher] {
+  --paper:#d4844e;
+  --edge:#2f4f59;
+  --glow:#c96f32
+}
+#room-alliance [data-id=spectrum] {
+  --paper:#c8cdd4;
+  --edge:#5b3a3d;
+  --glow:#a8b2be
+}
+#room-alliance [data-id=blizzard] {
+  --paper:#b87696;
+  --edge:#4f5766;
+  --glow:#a46082
+}
+#room-alliance [data-id=morukh] {
+  --paper:#c27662;
+  --edge:#4c3446;
+  --glow:#b35d47
+}
+#room-alliance [data-id=anora] {
+  --paper:#d8cab8;
+  --edge:#5e493b;
+  --glow:#c8b49d
+}
+#room-alliance [data-id=hird] {
+  --paper:#d6ad66;
+  --edge:#45301f;
+  --glow:#c99848
+}
+#room-alliance [data-id=arena] {
+  --paper:#66b2b8;
+  --edge:#21373d;
+  --glow:#4ea0a8
+}
+#room-alliance [data-id=degum] {
+  --paper:#859c72;
+  --edge:#42302e;
+  --glow:#6d845c
+}
+#room-alliance [data-id=hazard] {
+  --paper:#a84a52;
+  --edge:#382026;
+  --glow:#983640
+}
+#room-alliance [data-id=kendon] {
+  --paper:#689ad4;
+  --edge:#253750;
+  --glow:#4b8fe8
+}
+#room-alliance [data-id=syntra] {
+  --paper:#a8cbe0;
+  --edge:#354b5e;
+  --glow:#82b8da
+}
+#room-alliance [data-id=furbo] {
+  --paper:#d4a889;
+  --edge:#542c33;
+  --glow:#c99470
+}
+.chochin-wrap {
+  position:relative;
+  display:block;
+  width:68px
+}
+.d1 .chochin-wrap {
+  width:56px
+}
+.d3 .chochin-wrap {
+  width:80px
+}
+#room-alliance .d1 .lantern-sway {
+  opacity:.74;
+  filter:none
+}
+#room-alliance .d2 .lantern-sway {
+  opacity:.9
+}
+.lantern-sway::before {
+  height:44px
+}
+.chochin-bloom {
+  position:absolute;
+  left:50%;
+  top:48%;
+  width:250%;
+  height:220%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  opacity:.48;
+  background:radial-gradient(ellipse 30% 30%,var(--glow),transparent);
+  animation:al-breathe var(--dur) var(--del) ease-in-out infinite alternate
+}
+.is-lit .chochin-bloom {
+  opacity:.68
+}
+.is-match .chochin-bloom {
+  opacity:.92
+}
+.chochin-body {
+  position:relative;
+  display:block;
+  width:100%;
+  isolation:isolate
+}
+.chochin-img {
+  display:block;
+  width:100%;
+  height:auto;
+  filter:grayscale(1) contrast(1.12) brightness(1.03)
+}
+.chochin-tint,.chochin-core {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  -webkit-mask-image:url(../assets/alliances/chochin-base.png),linear-gradient(transparent var(--cap-top),#000 13%,#000 87%,transparent var(--cap-bottom));
+  -webkit-mask-size:100% 100%;
+  -webkit-mask-composite:source-in;
+  mask-image:url(../assets/alliances/chochin-base.png),linear-gradient(transparent var(--cap-top),#000 13%,#000 87%,transparent var(--cap-bottom));
+  mask-size:100% 100%;
+  mask-composite:intersect
+}
+.chochin-tint {
+  mix-blend-mode:multiply;
+  opacity:.88;
+  background:radial-gradient(ellipse 68% 60% at 50% 48%,#f3efe8,var(--paper) 54%,var(--edge) 96%)
+}
+#room-alliance :is([data-id=hazard],[data-id=degum],[data-id=kendon],[data-id=morukh]) .chochin-tint {
+  background:radial-gradient(ellipse 68% 60% at 50% 48%,#f7f3ec 26%,var(--paper) 58%,var(--edge) 96%)
+}
+.chochin-core {
+  mix-blend-mode:screen;
+  opacity:.28;
+  background:radial-gradient(ellipse 46% 42% at 50% 48%,var(--glow),transparent 72%)
+}
+.is-lit .chochin-core {
+  opacity:.44
+}
+.is-match .chochin-core {
+  opacity:.64
+}
+.chochin-kanji {
+  position:absolute;
+  left:50%;
+  top:var(--kanji-y);
+  transform:translate(-50%,-50%);
+  color:rgba(18,14,12,.78);
+  font:600 23px "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif
+}
+.d1 .chochin-kanji {
+  font-size:19px
+}
+.d3 .chochin-kanji {
+  font-size:28px
+}
+.is-no-tex {
+  aspect-ratio:3/4;
+  border-radius:42%/28%;
+  background:repeating-linear-gradient(transparent 0 10px,rgba(0,0,0,.2) 10px 11px),var(--paper)
+}
+@supports not ((mask-composite:intersect) or (-webkit-mask-composite:source-in)) {
+  .chochin-tint,.chochin-core {
+  -webkit-mask-image:url(../assets/alliances/chochin-base.png)
+}
+
+}
+#room-alliance .lantern-ribbon {
+  width:22px;
+  margin-top:11px;
+  padding:6px 0;
+  background:rgba(7,9,15,.56);
+  border:1px solid rgba(216,226,238,.16)
+}
+#room-alliance .lantern-ribbon::before {
+  width:3px;
+  height:3px;
+  bottom:calc(100% + 5px);
+  background:none;
+  border:1px solid rgba(216,226,238,.45);
+  border-radius:50%
+}
+.lantern-ribbon::after {
+  content:"";
+  position:absolute;
+  top:100%;
+  width:1px;
+  height:12px;
+  background:linear-gradient(rgba(216,226,238,.36),transparent)
+}
+.al-sky {
+  overflow-x:clip;
+  transition:opacity .2s
+}
+.al-rowsky {
+  height:210px
+}
+.al-rowsky:nth-child(even)::before {
+  content:"";
+  position:absolute;
+  left:-12%;
+  right:-12%;
+  top:-14px;
+  height:48px;
+  border-bottom:1px solid rgba(196,214,240,.1);
+  border-radius:0 0 50% 50%
+}
+.lantern-slot.is-solo::after {
+  top:calc(100% + 16px)
+}
+#room-alliance .al-top {
+  padding-top:calc(58px + var(--sat));
+  background:rgba(4,6,11,.94)
+}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+  #room-alliance .al-top {
+  background:linear-gradient(rgba(4,6,11,.94),rgba(4,6,11,.84) 76%,rgba(4,6,11,.74));
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px)
+}
+
+}
+#room-alliance .al-top::before {
+  background:rgba(4,6,11,.94)
+}
+#room-alliance .al-top::after {
+  height:22px;
+  background:linear-gradient(rgba(4,6,11,.74),rgba(4,6,11,0))
+}
+#room-alliance .al-tabs button {
+  padding:5px 0 4px
+}
+#room-alliance .al-search input {
+  height:34px
+}
+#room-alliance .al-clear {
+  top:0;
+  width:34px;
+  height:34px
+}
+.al-bg-video {
+  transform:scale(1.08) translate3d(0,var(--al-px,0px),0)
+}
+.al-veil {
+  background:linear-gradient(rgba(4,6,11,.68),rgba(4,6,11,.28) 26%,rgba(4,6,11,.14) 68%,rgba(2,3,7,.1))
+}
+.al-face {
+  min-width:0
+}
+.wang .al-stub {
+  flex:0 0 48px
+}
+.wang .al-face::after {
+  content:"WE CAN'T BE FRIENDS · 03 <3";
+  position:absolute;
+  right:8px;
+  bottom:3px;
+  font:8.5px var(--mono);
+  opacity:.22
+}
+#room-alliance .al-tape {
+  top:9px;
+  right:16px;
+  width:42px;
+  height:11px;
+  border-radius:1px
+}
+#room-alliance .al-photo {
+  width:34px;
+  height:42px;
+  border:1px solid rgba(242,229,206,.24);
+  background:rgba(242,229,206,.08);
+  box-shadow:inset 0 -10px rgba(242,229,206,.12);
+  opacity:.68
+}
+.al-pier {
+  transition:opacity .2s
+}
+.al-shore {
+  opacity:.2
+}
+#room-alliance.is-focus .al-sky,#room-alliance.is-focus .al-pier {
+  opacity:.16
+}
+#room-alliance .al-item.is-flying {
+  opacity:0
+}
+#room-alliance .room-scroll.is-modal-open {
+  overflow:hidden
+}
+#room-alliance .al-flight {
+  position:absolute;
+  z-index:40;
+  margin:0;
+  transition:none;
+  pointer-events:none
+}
+.al-ripple {
+  position:absolute;
+  left:50%;
+  bottom:14svh;
+  width:60vw;
+  max-width:400px;
+  height:90px;
+  border:1px solid rgba(185,220,255,.45);
+  border-radius:50%;
+  opacity:0;
+  transform:translate(-50%,50%) scale(.2)
+}
+.al-ripple.is-on {
+  animation:al-ripple 2.2s ease-out
+}
+.al-modal {
+  position:fixed;
+  inset:0;
+  z-index:65;
+  display:grid;
+  place-items:center;
+  padding:var(--sat) 12px var(--sab);
+  background:rgba(2,3,7,.76);
+  opacity:0;
+  transition:opacity .2s
+}
+.al-modal.is-visible {
+  opacity:1
+}
+.al-card-stage {
+  width:min(92vw,370px);
+  perspective:760px;
+  transform:scale(.94);
+  transition:transform .34s cubic-bezier(.22,1,.36,1)
+}
+.al-modal.is-visible .al-card-stage {
+  transform:none
+}
+.al-card {
+  position:relative;
+  max-height:88vh;
+  max-height:88svh;
+  overflow-y:auto;
+  padding:14px;
+  touch-action:pan-y;
+  outline:none;
+  border:1px solid var(--accent);
+  border-radius:3px;
+  background:linear-gradient(160deg,var(--bg),#05060a);
+  color:#e6edf7;
+  font:13px/1.5 var(--ui);
+  transition:transform .34s cubic-bezier(.22,1,.36,1)
+}
+.al-card button {
+  min-height:40px;
+  padding:0 10px;
+  border:0;
+  background:none;
+  color:inherit;
+  font:11px var(--mono);
+  letter-spacing:.12em;
+  -webkit-tap-highlight-color:transparent!important
+}
+.al-card header {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:10px;
+  font:10px/1.7 var(--mono);
+  letter-spacing:.14em
+}
+.al-card header span {
+  flex:1;
+  white-space:pre-line
+}
+.al-card header b {
+  font-size:24px;
+  color:var(--accent)
+}
+.al-card .al-x {
+  width:40px;
+  font-size:22px;
+  padding:0
+}
+.al-card figure {
+  position:relative;
+  margin:0;
+  aspect-ratio:1;
+  overflow:hidden;
+  background:radial-gradient(var(--secondary),var(--bg))
+}
+.al-card figure img {
+  width:100%;
+  height:100%;
+  object-fit:cover
+}
+.al-card figure::after {
+  content:"";
+  position:absolute;
+  inset:55% 0 0;
+  background:linear-gradient(transparent,rgba(4,6,11,.78))
+}
+.al-card figure.is-empty::before {
+  content:attr(data-kanji);
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  font:600 96px "Noto Serif JP",serif;
+  color:var(--ink)
+}
+.al-card.is-project figure {
+  aspect-ratio:16/10
+}
+.al-card.wang header {
+  padding:4px 8px;
+  background:#d4d0c8;
+  color:#141414
+}
+.al-card.wang header b {
+  color:#141414
+}
+.al-card.cccl {
+  border-color:#e2a94b;
+  box-shadow:0 0 20px rgba(226,169,75,.2)
+}
+.al-card.cccl header {
+  border-bottom:3px solid #3d74c7
+}
+.al-card h2 {
+  margin:12px 0 4px;
+  font:800 24px var(--display);
+  color:var(--ink)
+}
+.al-card h2.is-serif {
+  font:600 34px "Cormorant Garamond",serif
+}
+.al-card p {
+  margin:0 0 8px
+}
+.al-card small {
+  display:block;
+  font:10px var(--mono);
+  letter-spacing:.14em;
+  opacity:.65
+}
+.al-card .al-cta {
+  width:100%;
+  margin-top:12px;
+  border:1px solid var(--accent)
+}
+.al-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  margin-top:6px
+}
+.al-card [aria-pressed=true] {
+  text-decoration:underline;
+  text-underline-offset:5px
+}
+.al-card .al-author {
+  display:block;
+  margin:0 auto;
+  opacity:.55
+}
+.al-artifact-layer {
+  position:absolute;
+  inset:0;
+  pointer-events:none
+}
+.al-card-sweep {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none
+}
+.al-card-sweep::before {
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:40%;
+  left:-60%;
+  opacity:.22;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  transform:skewX(-18deg)
+}
+.al-modal.is-visible .al-card-sweep::before {
+  animation:al-sweep .7s .22s ease-out
+}
+@keyframes al-sweep {
+  to {
+  left:130%
+}
+
+}
+@keyframes al-breathe {
+  to {
+  transform:translate(-50%,-50%) scale(1.09)
+}
+
+}
+@keyframes al-ripple {
+  0% {
+  opacity:.48;
+  transform:translate(-50%,50%) scale(.2)
+}
+100% {
+  opacity:0;
+  transform:translate(-50%,50%) scale(2.8)
+}
+
+}
+@media(prefers-reduced-motion:reduce) {
+  .al-modal,.al-modal *,.al-modal *::before {
+  animation:none!important;
+  transition:opacity .18s!important
+}
+
 }
