@@ -43,7 +43,7 @@ function initVideo() {
 }
 
 /* звук */
-let ac = null, master, duckGain, noise, ambient = false, muted = false, ducked = false, nextBeat = 0, tension = null;
+let ac = null, master, duckGain, noise, ambient = false, muted = false, ducked = false, nextBeat = 0, tension = null, duckLevel = 1;
 const resume = () => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); };
 function ensureAudio() {
   if (!ac) {
@@ -53,7 +53,7 @@ function ensureAudio() {
     const comp = ac.createDynamicsCompressor();
     [['threshold', -14], ['knee', 18], ['ratio', 4], ['attack', .005], ['release', .12]].forEach(([k, v]) => { comp[k].value = v; });
     master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(comp); comp.connect(ac.destination);
-    duckGain = ac.createGain(); duckGain.gain.value = ducked ? 0 : 1; duckGain.connect(master);
+    duckGain = ac.createGain(); duckGain.gain.value = ducked ? 0 : duckLevel; duckGain.connect(master);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -182,8 +182,9 @@ function duckAmbient(v) {
   ducked = !!v;
   if (!ac) return;
   const p = duckGain.gain, t = ac.currentTime;
-  p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(ducked ? 0 : 1, t + .4);
+  p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(ducked ? 0 : duckLevel, t + .4);
 }
+function setAmbientDuck(level) { duckLevel = level; duckAmbient(ducked); }
 
 /* утилиты и тост */
 function normalizeUrl(value) {
@@ -408,7 +409,7 @@ window.DealerWorld = {
   getCurrentRoom: () => current,
   onRoomEnter: (id, cb) => hook('enter', id, cb),
   onRoomLeave: (id, cb) => hook('leave', id, cb),
-  audio: { get isMuted() { return muted; }, unlockAndStart, toggleMute, duckAmbient, playSfx, holdTension: setHoldTension },
+  audio: { get isMuted() { return muted; }, unlockAndStart, toggleMute, duckAmbient, playSfx, holdTension: setHoldTension, context: ensureAudio, get out() { return master; }, setAmbientDuck },
   seals: { has: n => found.has(Number(n)), collect, count: () => found.size, getAll: () => [...found].sort(), isArchiveUnlocked: () => archive, unlockArchive },
   utils: { normalizeUrl, escapeHtml, setScrollLock, triggerHaptic, formatTime }
 };
