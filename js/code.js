@@ -23,6 +23,53 @@ function notify() {
     else W.utils.triggerHaptic([15, 30, 20]);
   } catch (e) { /* без вибрации */ }
 }
+/* core.js не отдаёт свой AudioContext: запоминаем его и лимитер в момент создания */
+let ac = null, bus = null, partial = null;
+const AudioBase = window.BaseAudioContext || window.AudioContext || window.webkitAudioContext;
+if (AudioBase) {
+  const proto = AudioBase.prototype, make = proto.createDynamicsCompressor;
+  proto.createDynamicsCompressor = function () {
+    const node = make.call(this);
+    ac = this; bus = node; proto.createDynamicsCompressor = make;
+    return node;
+  };
+}
+function voice(src, out, t, dur, peak, rise) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  out.connect(g); g.connect(bus);
+  src.onended = () => g.disconnect(); src.start(t); src.stop(t + dur + .02);
+}
+function boom() {
+  if (W.audio.isMuted) return;
+  if (!ac || ac.state !== 'running') return sfx('slam');
+  const t = ac.currentTime;
+  [['sine', 125, 48, .24, .42], ['triangle', 210, 82, .115, .16]].forEach(([type, from, to, dur, peak]) => {
+    const o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    voice(o, o, t, dur, peak, .003);
+  });
+  const noise = ac.createBufferSource(), low = ac.createBiquadFilter();
+  noise.buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * .08), ac.sampleRate);
+  const data = noise.buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  low.type = 'lowpass'; low.frequency.setValueAtTime(1100, t); low.frequency.exponentialRampToValueAtTime(360, t + .06);
+  noise.connect(low); voice(noise, low, t, .06, .14, .002);
+}
+function harmonic(v) { // тихая вторая гармоника 130 -> 208 Гц
+  if (!ac || W.audio.isMuted) return;
+  if (!partial) {
+    const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0;
+    o.connect(g); g.connect(bus); o.start(); partial = { o, g };
+  }
+  partial.o.frequency.setTargetAtTime(130 + 78 * v, ac.currentTime, .05);
+  partial.g.gain.setTargetAtTime(.035 * v, ac.currentTime, .05);
+}
+function stopHarmonic() {
+  if (!partial) return;
+  const { o, g } = partial; partial = null;
+  g.gain.setTargetAtTime(0, ac.currentTime, .03); o.onended = () => g.disconnect(); o.stop(ac.currentTime + .2);
+}
 const timers = new Set();
 const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
 
@@ -152,7 +199,7 @@ rules.forEach((r, i) => {
       const open = !panel.classList.contains('is-open');
       panel.classList.toggle('is-open', open);
       toggle.setAttribute('aria-expanded', String(open)); panel.setAttribute('aria-hidden', String(!open));
-      ripple(toggle); sfx('drop');
+      sfx('drop');
     });
     body.append(toggle, panel);
   }
@@ -203,6 +250,12 @@ const roleButtons = ['member', 'guest'].map(r => {
   roles.append(b); return b;
 });
 form.append(input, roles);
+function releaseNickFocus() {
+  if (document.activeElement === input) input.blur();
+  try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (e) { /* нет выделения */ }
+}
+roleButtons.forEach(b => ['pointerdown', 'touchstart', 'click'].forEach(n => b.addEventListener(n, releaseNickFocus, { passive: true })));
+input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); releaseNickFocus(); } });
 
 const holdBtn = button('code-hold');
 holdBtn.setAttribute('aria-label', 'Удерживайте, чтобы подписать кодекс');
@@ -273,16 +326,31 @@ wet.append(svg('circle', { cx: 64, cy: 64, r: 54, class: 'wet-core' }), svg('pat
 signedBar.append(wet, signedText, el('i'));
 const frame = el('div', 'code-frame'), shine = el('span', 'code-shine'), vert = el('span', 'code-vert', 'd07 · 証');
 shine.setAttribute('aria-hidden', 'true'); vert.setAttribute('aria-hidden', 'true');
+const sweep = el('span', 'code-pass-sweep'); sweep.append(el('i')); sweep.setAttribute('aria-hidden', 'true');
+sweep.addEventListener('animationend', () => sweep.classList.remove('is-sweeping'));
 frame.append(card); done.append(signedBar, frame, actions);
 const unit = v => Math.min(1, Math.max(0, v));
-function tilt(clientX, clientY) {
-  if (reduced.matches) return;
-  const box = card.getBoundingClientRect(), x = unit((clientX - box.left) / box.width), y = unit((clientY - box.top) / box.height);
-  card.classList.remove('is-sweep'); card.classList.add('is-touched');
-  card.style.transform = `perspective(850px) rotateX(${((.5 - y) * 14).toFixed(2)}deg) rotateY(${((x - .5) * 14).toFixed(2)}deg)`;
-  shine.style.transform = `translate3d(${((x - .5) * 70).toFixed(1)}%,${((y - .5) * 20).toFixed(1)}%,0)`;
+let tiltRaf = 0, point = null;
+function paintTilt() {
+  tiltRaf = 0;
+  if (!point) return;
+  const box = card.getBoundingClientRect();
+  const nx = unit((point.x - box.left) / box.width) * 2 - 1, ny = unit((point.y - box.top) / box.height) * 2 - 1;
+  const set = (name, v) => card.style.setProperty(name, v);
+  set('--tilt-y', `${(nx * 10).toFixed(2)}deg`); set('--tilt-x', `${(-ny * 9).toFixed(2)}deg`); set('--tilt-scale', '1.018');
+  set('--sx', `${(-nx * 10).toFixed(1)}px`); set('--sy', `${(-ny * 7).toFixed(1)}px`);
+  shine.style.transform = `translate3d(${(nx * 35).toFixed(1)}%,${(ny * 10).toFixed(1)}%,0)`;
 }
-function settle() { card.classList.remove('is-touched'); card.style.transform = ''; shine.style.transform = ''; }
+function tilt(x, y) {
+  if (reduced.matches) return;
+  point = { x, y }; card.classList.add('is-touched');
+  if (!tiltRaf) tiltRaf = requestAnimationFrame(paintTilt);
+}
+function settle() {
+  cancelAnimationFrame(tiltRaf); tiltRaf = 0; point = null; card.classList.remove('is-touched');
+  ['--tilt-x', '--tilt-y', '--tilt-scale', '--sx', '--sy'].forEach(p => card.style.removeProperty(p));
+  shine.style.transform = '';
+}
 // touch-события не обрываются, когда браузер начинает вертикальную прокрутку
 const onTouch = e => tilt(e.touches[0].clientX, e.touches[0].clientY);
 ['touchstart', 'touchmove'].forEach(n => card.addEventListener(n, onTouch, { passive: true }));
@@ -312,7 +380,7 @@ function buildCard() {
   top.append(pair('DEALER FAMILY', 'EST. 07.07.2022'), medal);
   mid.append(el('p', 'code-nick', shownName()), el('p', 'code-pass-line', statusLine()), el('p', 'code-pass-line', passNo()));
   foot.append(pair('印 · КОДЕКС ПОДПИСАН', edition), el('span', 'code-star', 'ST★R'));
-  card.textContent = ''; card.append(silhouette, top, mid, foot, vert, shine);
+  card.textContent = ''; card.append(silhouette, top, mid, foot, vert, shine, sweep);
 }
 const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 function drawPass(height, avatar) {
@@ -430,27 +498,32 @@ function accept() {
   holding = false; W.audio.holdTension(0);
   const d = new Date(), time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   pass = { nick: cleanNick(input.value), role, time }; accepted = true; savePass(pass);
-  input.blur(); holdBtn.classList.remove('is-holding');
-  W.audio.duckAmbient(true); setTimeout(() => W.audio.duckAmbient(false), 450); // удар читается поверх дрона
+  releaseNickFocus(); input.disabled = true;
+  holdBtn.classList.add('is-complete'); holdBtn.classList.remove('is-holding'); stopHarmonic();
+  W.audio.duckAmbient(true); setTimeout(() => W.audio.duckAmbient(false), 450);
   ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit'); void ritual.offsetWidth;
   ritual.classList.add('is-slam'); holdBtn.classList.add('is-hit');
-  sfx('slam'); heavy(); ripple(holdBtn); later(() => ripple(holdBtn), 110);
+  boom(); notify(); ripple(holdBtn); later(() => ripple(holdBtn), 110);
   const owner = pass, still = reduced.matches;
-  later(() => ritual.classList.add('is-leaving'), still ? 0 : 400); // удар 220ms и пауза 180ms
+  later(() => ritual.classList.add('is-leaving'), still ? 0 : 360);
   later(() => {
     if (pass !== owner) return;
-    ritual.classList.remove('is-leaving', 'is-slam'); holdBtn.classList.remove('is-hit');
-    showAccepted(); ritual.classList.add('is-entering');
+    ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit');
+    done.classList.remove('is-visible'); ritual.classList.add('is-entering');
+    showAccepted(); ritual.classList.remove('is-leaving');
     done.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-    if (!still) { card.classList.remove('is-sweep'); void card.offsetWidth; card.classList.add('is-sweep'); }
-  }, still ? 0 : 590);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      done.classList.add('is-visible');
+      if (!still) requestAnimationFrame(() => requestAnimationFrame(() => sweep.classList.add('is-sweeping')));
+    }));
+  }, still ? 0 : 640);
 }
 function holdFrame(now) {
   const dt = Math.max(0, now - last); last = now; holdRaf = 0;
   value = Math.min(1, Math.max(0, value + (holding ? dt : -3 * dt) / 1200));
   paintArc();
   if (holding) {
-    W.audio.holdTension(value * .5, 65, 62); // 65 -> 96 Гц
+    W.audio.holdTension(value * .5, 65, 78); harmonic(value); // 65 -> 104 Гц
     if (value >= 1) return accept();
     if (now - tickAt >= 280) { tickAt = now; ripple(holdBtn); tap(); }
   }
@@ -458,10 +531,11 @@ function holdFrame(now) {
 }
 function press() {
   if (accepted || holding || reduced.matches) return;
+  releaseNickFocus();
   holding = true; holdBtn.classList.add('is-holding'); last = tickAt = performance.now();
   if (!holdRaf) holdRaf = requestAnimationFrame(holdFrame);
 }
-function release() { holdBtn.classList.remove('is-holding'); if (holding) { holding = false; W.audio.holdTension(0); } }
+function release() { stopHarmonic(); holdBtn.classList.remove('is-holding'); if (holding) { holding = false; W.audio.holdTension(0); } }
 const isHoldKey = e => e.key === ' ' || e.key === 'Enter';
 holdBtn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); press(); });
 ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(n => holdBtn.addEventListener(n, release));
@@ -472,7 +546,8 @@ holdBtn.addEventListener('click', () => { if (reduced.matches && !accepted) acce
 edit.addEventListener('click', () => {
   pass = null; accepted = false; savePass(null); value = 0; paintArc();
   ritual.classList.remove('is-accepted', 'is-entering', 'is-slam'); holdBtn.classList.remove('is-hit');
-  closeSheet(); dropCache(); card.classList.remove('is-sweep');
+  closeSheet(); dropCache(); input.disabled = false; holdBtn.classList.remove('is-complete');
+  done.classList.remove('is-visible'); sweep.classList.remove('is-sweeping');
   input.focus({ preventScroll: true });
 });
 
@@ -531,7 +606,7 @@ W.onRoomEnter('code', () => {
   }), { root: scroller, rootMargin: `-${Math.round(lineAt)}px 0px -${Math.max(0, Math.round(scroller.clientHeight - lineAt - 2))}px 0px` });
   items.forEach(li => observer.observe(li));
   scroller.scrollTop = 0; root.classList.remove('is-scrolled'); focusRule(0);
-  ritual.classList.remove('is-leaving', 'is-slam'); holdBtn.classList.remove('is-hit');
+  ritual.classList.remove('is-leaving', 'is-slam', 'is-entering'); holdBtn.classList.remove('is-hit');
   if (accepted) showAccepted();
 });
 W.onRoomLeave('code', leave);
