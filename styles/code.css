@@ -251,16 +251,16 @@ body.in-code #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)
 .code-root .code-hold.is-complete{box-shadow:inset 0 0 26px rgba(75,143,232,.32),0 0 20px -6px rgba(75,143,232,.6)}
 .code-caption,.code-form,.code-root .code-hold{transition:opacity .28s,transform .28s}
 .is-leaving .code-caption,.is-leaving .code-form,.code-root .is-leaving .code-hold{opacity:0;transform:translate3d(0,-10px,0) scale(.985)}
-.code-root .code-hold.is-hit{animation:codeHit 240ms cubic-bezier(.22,1,.36,1)}
-.is-slam{animation:codeShake 110ms linear .1s 1}
-@keyframes codeHit{0%{transform:scale(1)}32%{transform:scale(1.18)}68%{transform:scale(.93)}100%{transform:scale(1)}}
+.code-root .code-hold.is-hit{animation:codeHit 300ms cubic-bezier(.2,.9,.3,1)}
+.is-slam{animation:codeQuake 160ms linear .07s 1}
+@keyframes codeHit{0%{transform:scale(1)}26%{transform:scale(1.22)}58%{transform:scale(.91)}82%{transform:scale(1.04)}100%{transform:scale(1)}}
 .is-entering .code-done>*{animation:none}
 .is-entering .code-done{opacity:0;transform:translate3d(0,14px,0) scale(.985)}
 .is-entering .code-done.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1);transition:opacity .38s,transform .38s var(--ease-silk)}
 .code-pass>.code-pass-sweep{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
-.code-pass-sweep i{position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,transparent 0%,rgba(75,143,232,.12) 28%,rgba(232,242,255,.38) 50%,rgba(75,143,232,.14) 72%,transparent 100%)}
-.code-pass-sweep.is-sweeping i{animation:codePass 920ms cubic-bezier(.25,.46,.45,.94)}
-@keyframes codePass{from{opacity:1;transform:translate3d(-135%,0,0)}to{opacity:1;transform:translate3d(135%,0,0)}}
+.code-pass-sweep::before{content:"";position:absolute;top:0;bottom:0;left:-45%;right:-45%;transform:translate3d(-80%,0,0);background:linear-gradient(108deg,transparent 22%,rgba(75,143,232,.16) 34%,rgba(235,244,255,.48) 48%,rgba(255,255,255,.32) 52%,rgba(75,143,232,.18) 66%,transparent 78%)}
+.code-pass-sweep.is-sweeping::before{animation:codePass 1050ms cubic-bezier(.22,.45,.38,.96)}
+@keyframes codePass{from{transform:translate3d(-80%,0,0)}to{transform:translate3d(80%,0,0)}}
 /* 5. наклон: transform карты принадлежит только пальцу */
 .code-done .code-pass{transform:perspective(720px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(var(--tilt-scale,1));transform-origin:center;box-shadow:var(--sx,0px) calc(16px + var(--sy,0px)) 24px -16px rgba(0,0,0,.9);transition:transform .34s cubic-bezier(.22,1,.36,1),box-shadow .34s,width .36s var(--ease-silk),border-color .36s}
 .code-done .code-pass.is-touched{transition:transform 60ms linear}
@@ -270,3 +270,16 @@ body.in-code #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)
 .is-entering .code-done{transform:none!important}
 .is-entering .code-done.is-visible{transition:opacity .25s linear!important}
 }
+
+/* удар: тряска зоны допуска */
+@keyframes codeQuake{15%{transform:translate(-3.5px,1.5px)}38%{transform:translate(3px,-1.2px)}60%{transform:translate(-2px,.8px)}80%{transform:translate(1px,-.4px)}}
+/* место над клавиатурой и ледяная полоса под ником */
+.code-content{padding-bottom:calc(40px + env(safe-area-inset-bottom) + var(--code-kb-pad,0px))}
+.code-nickline{position:relative;width:100%}
+.code-root .code-input,.code-root .code-input:focus,.code-root .code-input:focus-visible{display:block;border-bottom:1px solid rgba(75,143,232,.6);box-shadow:none;caret-color:#bfe2ff}
+.code-nick-measure{position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none;font:500 16px var(--mono);letter-spacing:.05em}
+.nick-ice-glow{position:absolute;left:50%;bottom:0;width:var(--nick-glow-w,0px);height:2px;transform:translateX(-50%);opacity:var(--nick-glow-o,0);pointer-events:none;border-radius:999px;background:linear-gradient(90deg,rgba(62,136,238,.15) 0%,#5da8ff 18%,#e8f5ff 50%,#5da8ff 82%,rgba(62,136,238,.15) 100%);box-shadow:0 0 6px rgba(175,222,255,.68),0 0 14px rgba(75,143,232,.4);transition:width 110ms ease-out,opacity 180ms ease}
+.code-nickline.has-value{--nick-glow-o:.65}
+.code-nickline.has-value.is-focused{--nick-glow-o:1}
+.code-nickline:not(.is-focused) .nick-ice-glow{box-shadow:0 0 4px rgba(175,222,255,.45),0 0 9px rgba(75,143,232,.25)}
+@media (prefers-reduced-motion:reduce){.is-slam,.code-pass-sweep::before{animation:none!important}}
