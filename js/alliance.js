@@ -24,29 +24,32 @@ function item(i, cls) {
   return b;
 }
 function chochin(i) {
-  const s = sv('svg', { viewBox: '0 0 72 92', class: 'chochin', 'aria-hidden': 'true' });
-  const g = sv('radialGradient', { id: 'al-g-' + i.id });
-  for (const [o, c, a] of [[0, i.palette.accent, .62], [.55, i.palette.secondary, .34], [1, i.palette.bg, .2]])
-    g.append(sv('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }));
-  const body = 'M19 10C-3 24-3 68 19 82H53C75 68 75 24 53 10Z';
-  add(s, add(sv('defs'), g), sv('path', { d: body, fill: i.palette.bg }), sv('path', { d: body, fill: `url(#al-g-${i.id})`, class: 'al-paper' }));
-  [[10, 20], [5, 33], [3, 46], [5, 59], [10, 72]].forEach(([x, y]) => s.append(
-    sv('path', { d: `M${x} ${y}Q36 ${y + 6} ${72 - x} ${y}`, class: 'al-rib' }),
-    sv('path', { d: `M${x} ${y + 1.4}Q36 ${y + 7.4} ${72 - x} ${y + 1.4}`, class: 'al-glint' })));
-  add(s, sv('rect', { x: 18, y: 3, width: 36, height: 8, class: 'al-cap' }), sv('rect', { x: 18, y: 81, width: 36, height: 8, class: 'al-cap' }),
-    sv('text', { x: 36, y: 56, class: 'al-kanji' }, i.kanji));
-  return s;
+  const wrap = el('span', 'chochin-wrap'), body = el('span', 'chochin-body'), img = el('img', 'chochin-tex');
+  img.alt = '';
+  img.decoding = 'async';
+  img.addEventListener('error', () => { body.classList.add('is-no-tex'); img.remove(); }, { once: true });
+  img.src = 'assets/alliances/chochin-base.jpg';
+  add(body, img, el('i', 'chochin-tint'), el('i', 'chochin-core'), el('i', 'chochin-shade'), el('b', 'chochin-kanji', i.kanji));
+  return add(wrap, el('i', 'chochin-aura'), el('i', 'chochin-cap'), body, el('i', 'chochin-cap'));
 }
 function lantern(i) {
   const k = i.sky, b = item(i, 'lantern-slot d' + k.depth);
-  Object.entries({ x: k.x + '%', dur: k.duration + 's', del: k.delay + 's' }).forEach(([n, v]) => b.style.setProperty('--' + n, v));
+  if (k.x <= 28) b.classList.add('at-left');
+  if (k.x >= 72) b.classList.add('at-right');
+  Object.entries({ x: k.x + '%', y: k.y + 'px', dur: k.duration + 's', del: k.delay + 's' })
+    .forEach(([name, value]) => b.style.setProperty('--' + name, value));
   const tag = add(el('span', 'lantern-ribbon'), el('small', '', i.index), el('b', '', i.name), el('i', 'al-spark'));
   return add(b, add(el('span', 'lantern-sway'), chochin(i), tag));
 }
 function beacon(i) {
-  const b = item(i, 'project-beacon ' + i.id);
-  return add(b, add(el('span', 'al-meta'), el('span', '', i.index), el('span', 'al-live', '● LIVE'), el('span', 'al-mark', i.kanji)),
-    el('strong', '', i.name), add(el('span', 'al-meta'), el('span', '', i.tags.filter(t => t !== 'LIVE').join(' · ')), el('i', 'al-spark')));
+  const b = item(i, 'project-beacon ' + i.id), wang = i.id === 'wang';
+  const face = add(el('span', 'al-face'),
+    add(el('span', 'al-meta'), el('span', '', wang ? '' : i.index), el('span', 'al-live', '● LIVE')),
+    el('strong', '', i.name),
+    add(el('span', 'al-meta'), el('span', '', wang ? 'PORTFOLIO · INK · 03 <3' : i.tags.join(' · ')), el('i', 'al-spark')));
+  if (wang) return add(b, face, el('i', 'al-halftone'),
+    add(el('span', 'al-stub'), el('small', '', i.index), el('span', 'al-seal', i.kanji)));
+  return add(b, el('i', 'al-photo'), el('i', 'al-photo two'), el('i', 'al-tape'), face, el('span', 'al-seal', i.kanji));
 }
 function line(i) {
   return add(item(i, 'al-row'), el('span', 'al-no', i.index), el('i', 'al-bar'), el('span', 'al-k', i.kanji), el('strong', '', i.name),
@@ -72,16 +75,29 @@ add(top, add(el('div', 'al-status'), el('span', '', `${houses.length} ДОМОВ
 
 const sky = el('div', 'al-sky'), pier = el('div', 'al-pier'), index = el('div', 'al-index'), empty = el('div', 'al-empty');
 sky.append(el('div', 'al-sign', '灯籠港 · НОЧНАЯ ГАВАНЬ'));
-for (let n = 0; n < 16; n++) { const e = el('i', 'al-ember'); e.style.cssText = `left:${(n * 37 + 7) % 96}%;top:${(n * 23) % 100}%;animation-duration:${16 + n}s;animation-delay:-${n * 3}s`; sky.append(e); }
+const stage = el('div', 'al-stage'), video = el('video', 'al-bg-video');
+video.muted = video.loop = video.playsInline = true;
+video.disablePictureInPicture = true;
+video.preload = 'metadata';
+video.setAttribute('playsinline', '');
+video.setAttribute('webkit-playsinline', '');
+video.addEventListener('canplay', () => video.classList.add('is-ready'));
+add(stage, video, el('div', 'al-veil'));
+for (let n = 0; n < 9; n++) {
+  const e = el('i', 'al-ember');
+  e.style.cssText = `left:${(n * 37 + 7) % 96}%;top:${40 + (n * 23) % 60}%;animation-duration:${18 + n * 2}s;animation-delay:-${n * 3}s`;
+  stage.append(e);
+}
+room.prepend(stage);
 for (let r = 1; r <= 7; r++) sky.append(add(el('div', 'al-rowsky'), ...houses.filter(i => i.sky.row === r).map(lantern)));
 const lounge = btn('al-next', '04 // LOUNGE · 02:14 НОЧЬ →'); lounge.dataset.goRoom = 'lounge';
-add(pier, el('div', 'al-horizon', '水辺 · ПРИЧАЛ ПРОЕКТОВ (02 · LIVE)'), add(el('div', 'al-docks'), ...projects.map(beacon)), el('div', 'al-water'));
+add(pier, el('div', 'al-horizon', '水辺 · ПРИЧАЛ ПРОЕКТОВ (02 · LIVE)'), add(el('div', 'al-docks'), ...projects.map(beacon)), el('div', 'al-shore'));
 const groups = [[`ДОМА · ${houses.length}`, houses], [`ПРОЕКТЫ · ${pad(projects.length)}`, projects]].map(([t, list]) => {
   const g = add(el('section'), el('h3', '', t), ...list.map(line)); index.append(g); return [g, list];
 });
 add(empty, el('div', '', 'ТИШИНА В ГАВАНИ · СОВПАДЕНИЙ НЕТ'), btn('', 'СБРОСИТЬ ПОИСК', reset));
 empty.setAttribute('aria-live', 'polite');
-mount.replaceChildren(top, add(el('div', 'al-wrap'), sky, pier, index, lounge), empty);
+mount.replaceChildren(top, add(el('div', 'al-wrap'), empty, sky, pier, index, lounge));
 
 function updateCounter() {
   const n = items.filter(i => lit.has(i.id)).length;
@@ -99,7 +115,7 @@ function apply() {
   sky.hidden = mode !== 'sky' || filter === 'project'; pier.hidden = mode !== 'sky' || filter === 'house'; index.hidden = mode !== 'index';
   groups.forEach(([g, list]) => { g.hidden = !list.some(i => hits.includes(i)); });
   empty.hidden = !!hits.length; clear.hidden = !input.value;
-  mirror.textContent = input.value; ice.style.width = input.value ? mirror.offsetWidth + 'px' : '0';
+  mirror.textContent = input.value; top.classList.toggle('has-text', !!input.value); ice.style.width = input.value ? mirror.offsetWidth + 'px' : '0';
 }
 function markLit(id) {
   if (!nodes.has(id)) return;
@@ -114,11 +130,25 @@ input.addEventListener('input', apply);
 input.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   release();
-  if (hits.length === 1) nodes.get(hits[0].id)[mode === 'sky' ? 0 : 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (hits.length !== 1) return;
+  const target = nodes.get(hits[0].id)[mode === 'sky' ? 0 : 1];
+  // ждём, пока уедет клавиатура, и центрируем в свободной зоне под шапкой
+  setTimeout(() => {
+    const box = room.querySelector('.room-scroll'), view = box.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const free = view.height - top.offsetHeight;
+    box.scrollTo({ top: box.scrollTop + t.top - view.top - top.offsetHeight - (free - t.height) / 2, behavior: 'smooth' });
+  }, 260);
 });
-const vis = () => room.classList.toggle('is-paused', document.hidden);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+const vis = () => {
+  room.classList.toggle('is-paused', document.hidden);
+  if (document.hidden || calm) { video.pause(); return; }
+  if (!video.src) video.src = 'assets/bg/alliance-harbor.mp4';
+  video.play().catch(() => {});
+};
 W.onRoomEnter('alliance', () => { document.addEventListener('visibilitychange', vis); vis(); apply(); });
-W.onRoomLeave('alliance', () => { document.removeEventListener('visibilitychange', vis); release(); });
+W.onRoomLeave('alliance', () => { document.removeEventListener('visibilitychange', vis); video.pause(); release(); });
+new ResizeObserver(() => room.style.setProperty('--al-top-h', top.offsetHeight + 'px')).observe(top);
 document.fonts?.ready.then(apply);
 const api = window.DealerAlliance = { version: 1, getItems: () => items, getLitIds: () => [...lit], isLit: id => lit.has(id), markLit, updateCounter,
   getFilter: () => filter, getMode: () => mode, refresh: apply, onOpenItem: null,
