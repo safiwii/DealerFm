@@ -17,6 +17,7 @@ const hay = i => [i.name, i.index, i.index.replace('·', ''), i.kanji, ...i.tags
 function release() { input.blur(); try { window.getSelection()?.removeAllRanges(); } catch {} }
 function item(i, cls) {
   const b = btn('al-item ' + cls, null, () => select(i, b));
+  b.dataset.id = i.id;
   b.setAttribute('aria-label', `${i.index} · ${i.name}`);
   for (const k of ['accent', 'secondary', 'ink', 'bg']) b.style.setProperty('--' + k, i.palette[k]);
   b.classList.toggle('is-lit', lit.has(i.id));
@@ -24,13 +25,13 @@ function item(i, cls) {
   return b;
 }
 function chochin(i) {
-  const wrap = el('span', 'chochin-wrap'), body = el('span', 'chochin-body'), img = el('img', 'chochin-tex');
+  const wrap = el('span', 'chochin-wrap'), body = el('span', 'chochin-body'), img = el('img', 'chochin-img');
   img.alt = '';
   img.decoding = 'async';
   img.addEventListener('error', () => { body.classList.add('is-no-tex'); img.remove(); }, { once: true });
-  img.src = 'assets/alliances/chochin-base.jpg';
-  add(body, img, el('i', 'chochin-tint'), el('i', 'chochin-core'), el('i', 'chochin-shade'), el('b', 'chochin-kanji', i.kanji));
-  return add(wrap, el('i', 'chochin-aura'), el('i', 'chochin-cap'), body, el('i', 'chochin-cap'));
+  img.src = 'assets/alliances/chochin-base.png';
+  add(body, img, el('i', 'chochin-tint'), el('i', 'chochin-core'), el('b', 'chochin-kanji', i.kanji));
+  return add(wrap, el('i', 'chochin-bloom'), body);
 }
 function lantern(i) {
   const k = i.sky, b = item(i, 'lantern-slot d' + k.depth);
@@ -46,7 +47,7 @@ function beacon(i) {
   const face = add(el('span', 'al-face'),
     add(el('span', 'al-meta'), el('span', '', wang ? '' : i.index), el('span', 'al-live', '● LIVE')),
     el('strong', '', i.name),
-    add(el('span', 'al-meta'), el('span', '', wang ? 'PORTFOLIO · INK · 03 <3' : i.tags.join(' · ')), el('i', 'al-spark')));
+    add(el('span', 'al-meta'), el('span', '', wang ? 'PORTFOLIO · INK' : i.tags.join(' · ')), el('i', 'al-spark')));
   if (wang) return add(b, face, el('i', 'al-halftone'),
     add(el('span', 'al-stub'), el('small', '', i.index), el('span', 'al-seal', i.kanji)));
   return add(b, el('i', 'al-photo'), el('i', 'al-photo two'), el('i', 'al-tape'), face, el('span', 'al-seal', i.kanji));
@@ -123,8 +124,11 @@ function markLit(id) {
   nodes.get(id).forEach(n => n.classList.add('is-lit')); updateCounter();
 }
 function select(i, trigger) {
-  release(); window.Telegram?.WebApp?.HapticFeedback?.selectionChanged?.(); markLit(i.id);
-  if (api.onOpenItem) api.onOpenItem(i, trigger); else W.toast(`${i.index} · ${i.name} · КАРТОЧКА НА ШАГЕ 2`);
+  release();
+  window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('light');
+  const wasLit = lit.has(i.id);
+  markLit(i.id);
+  api.onOpenItem?.(i, trigger, wasLit);
 }
 input.addEventListener('input', apply);
 input.addEventListener('keydown', e => {
@@ -154,4 +158,331 @@ const api = window.DealerAlliance = { version: 1, getItems: () => items, getLitI
   getFilter: () => filter, getMode: () => mode, refresh: apply, onOpenItem: null,
   safeExternalUrl: u => u === '#' || /^https?:\/\//i.test(u) ? u : '#' };
 updateCounter(); apply();
+})();
+
+/* Шаг 2: подлёт, коллекционная карточка, финал */
+(() => {
+'use strict';
+const W = window.DealerWorld, api = window.DealerAlliance, room = document.getElementById('room-alliance');
+if (!W || !api || !room || api.version === 2) return;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const box = room.querySelector('.room-scroll');
+const serif = ['shoji-arch', 'shoji-browser', 'crest-stamp', 'editorial-bokeh', 'frost-shoji'];
+let modal = null, opener = null, timer = 0, raf = 0, format = '4:5', finale = false;
+
+const ripple = el('i', 'al-ripple');
+room.querySelector('.al-stage').append(ripple);
+
+let frame = 0;
+box.addEventListener('scroll', () => {
+  if (frame || calm) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    const part = box.scrollTop / Math.max(1, box.scrollHeight - box.clientHeight);
+    room.style.setProperty('--al-px', `${26 - 52 * part}px`);
+  });
+}, { passive: true });
+
+function follow(url) {
+  const u = api.safeExternalUrl(url || '#');
+  if (u === '#' || u === 'https://t.me/') return W.toast('ССЫЛКА ГОТОВИТСЯ');
+  const tg = window.Telegram?.WebApp;
+  if (tg?.initData && u.startsWith('https://t.me/')) tg.openTelegramLink(u);
+  else window.open(u, '_blank', 'noopener');
+}
+
+function build(i) {
+  const project = i.type === 'project';
+  const m = el('div', 'al-modal'), stage = el('div', 'al-card-stage');
+  const card = el('article', project ? `al-card is-project ${i.id}` : 'al-card');
+  for (const k of ['id', 'layout', 'artifact', 'texture']) card.dataset[k] = i[k];
+  for (const k of ['accent', 'secondary', 'ink', 'bg']) card.style.setProperty('--' + k, i.palette[k]);
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.setAttribute('aria-labelledby', 'al-card-title');
+  card.tabIndex = -1;
+
+  const head = el('header'), close = button('al-x', '×', () => closeModal());
+  close.setAttribute('aria-label', 'Закрыть');
+  head.append(el('span', '', `DEALER × ${i.name}\n${i.index} · ${project ? '● LIVE' : 'ALLY'}`), el('b', '', i.kanji), close);
+
+  const figure = el('figure'), img = el('img');
+  figure.dataset.kanji = i.kanji;
+  img.alt = i.name;
+  img.addEventListener('error', () => { figure.classList.add('is-empty'); img.remove(); }, { once: true });
+  img.src = i.avatar;
+  figure.append(img);
+
+  const title = el('h2', serif.includes(i.layout) ? 'is-serif' : '', i.name);
+  title.id = 'al-card-title';
+
+  const formats = el('div', 'al-actions');
+  for (const f of ['4:5', '9:16']) {
+    const b = button('al-format', f, () => {
+      format = f;
+      formats.querySelectorAll('.al-format').forEach(n => n.setAttribute('aria-pressed', n === b));
+    });
+    b.setAttribute('aria-pressed', f === format);
+    formats.append(b);
+  }
+  for (const label of ['СОХРАНИТЬ', 'ПОДЕЛИТЬСЯ']) formats.append(button('', label, () => W.toast('ЭКСПОРТ PNG НА ШАГЕ 4')));
+
+  const author = W.data.family?.links?.authorUrl || W.data.links?.authorUrl;
+  card.append(head, figure, title, el('p', '', i.verdict), el('small', '', i.tags.join(' · ')),
+    button('al-cta', i.ctaLabel, () => follow(i.url)), formats,
+    button('al-author', 'by ST★R ↗', () => follow(author)),
+    el('div', 'al-artifact-layer'), el('i', 'al-card-sweep'));
+  stage.append(card);
+  m.append(stage);
+  m.addEventListener('click', e => { if (e.target === m || e.target === stage) closeModal(); });
+
+  const rest = () => { cancelAnimationFrame(raf); card.style.transform = ''; };
+  card.addEventListener('pointermove', e => {
+    if (calm) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const r = card.getBoundingClientRect();
+      const x = ((e.clientY - r.top) / r.height - .5) * -18, y = ((e.clientX - r.left) / r.width - .5) * 18;
+      card.style.transform = `rotateX(${x}deg) rotateY(${y}deg) scale(1.018)`;
+    });
+  }, { passive: true });
+  for (const type of ['pointerleave', 'pointerup', 'pointercancel']) card.addEventListener(type, rest);
+
+  let startX = 0, startY = null;
+  card.addEventListener('touchstart', e => {
+    startY = e.target.closest('button,a,input') || card.scrollTop > 0 ? null : e.touches[0].clientY;
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+  card.addEventListener('touchend', e => {
+    if (startY === null) return;
+    const t = e.changedTouches[0], dy = t.clientY - startY;
+    if (dy > 78 && dy > Math.abs(t.clientX - startX) * 1.4) closeModal();
+  }, { passive: true });
+  return m;
+}
+
+function keys(e) {
+  if (e.key === 'Escape') return closeModal();
+  if (e.key !== 'Tab' || !modal) return;
+  const list = [...modal.querySelectorAll('button')], at = list.indexOf(document.activeElement);
+  e.preventDefault();
+  list[(at + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+}
+
+function show(i) {
+  const m = modal = build(i);
+  document.body.append(m);
+  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('is-visible')));
+  m.querySelector('.al-card').focus({ preventScroll: true });
+}
+
+function open(i, trigger, wasLit) {
+  if (modal || room.classList.contains('is-focus')) return;
+  opener = trigger;
+  const lit = new Set(api.getLitIds());
+  if (!wasLit && api.getItems().every(x => lit.has(x.id))) finale = true;
+  box.classList.add('is-modal-open');
+  room.classList.add('is-focus');
+  document.addEventListener('keydown', keys);
+  if (calm || !trigger || trigger.classList.contains('al-row')) return show(i);
+
+  const r = trigger.getBoundingClientRect(), o = room.getBoundingClientRect();
+  const flight = trigger.cloneNode(true), ms = wasLit ? 270 : 500;
+  flight.classList.remove('is-match', 'is-solo', 'is-dimmed');
+  flight.classList.add('al-flight', 'is-lit');
+  flight.tabIndex = -1;
+  Object.assign(flight.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  room.append(flight);
+  trigger.classList.add('is-flying');
+  const to = `translate3d(${o.width / 2 - (r.left - o.left) - r.width / 2}px, ${o.height / 2 - (r.top - o.top) - r.height / 2}px, 0) scale(1.38)`;
+  flight.animate([{ transform: 'none', opacity: 1 }, { transform: to, opacity: 1, offset: .65 }, { transform: to, opacity: 0 }],
+    { duration: ms, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }).onfinish = () => flight.remove();
+  timer = setTimeout(() => show(i), ms * .6);
+}
+
+function closeModal(silent) {
+  const m = modal;
+  modal = null;
+  clearTimeout(timer);
+  cancelAnimationFrame(raf);
+  document.removeEventListener('keydown', keys);
+  room.querySelector('.al-flight')?.remove();
+  if (m) { m.classList.remove('is-visible'); setTimeout(() => m.remove(), 220); }
+  box.classList.remove('is-modal-open');
+  room.classList.remove('is-focus');
+  opener?.classList.remove('is-flying');
+  opener?.focus({ preventScroll: true });
+  opener = null;
+  if (!finale || !m || silent === true) return;
+  finale = false;
+  setTimeout(() => {
+    ripple.classList.add('is-on');
+    api.onFinale?.();
+    W.toast(`ВСЕ ОГНИ ЗАЖЖЕНЫ · ${api.getItems().length}/${api.getItems().length}`);
+  }, 180);
+}
+
+W.onRoomLeave('alliance', () => closeModal(true));
+Object.assign(api, {
+  version: 2,
+  onOpenItem: open,
+  closeModal,
+  getSelectedFormat: () => format,
+  openItem(id) {
+    const i = api.getItems().find(x => x.id === id);
+    if (!i) return;
+    const wasLit = api.isLit(id);
+    api.markLit(id);
+    open(i, null, wasLit);
+  }
+});
+})();
+
+/* Звук: вода у пирса, редкий фурин, тембры открытия, колокол 15/15 */
+(() => {
+'use strict';
+const W = window.DealerWorld, api = window.DealerAlliance, audio = W?.audio;
+if (!audio?.context || !api) return;
+const NOTES = [1174.7, 1318.5, 1568, 1760, 1975.5]; // D6 E6 G6 A6 B6
+let bed = null, furinTimer = 0, inside = false;
+const live = () => inside && !document.hidden && !audio.isMuted;
+
+function ring(freq, peak, dur, { type = 'sine', to = freq, attack = .008 } = {}) {
+  const ctx = audio.context(), t = ctx.currentTime;
+  const osc = ctx.createOscillator(), amp = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (to !== freq) osc.frequency.exponentialRampToValueAtTime(to, t + dur * .6);
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(peak, t + attack);
+  amp.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  osc.connect(amp);
+  amp.connect(audio.out);
+  osc.onended = () => amp.disconnect();
+  osc.start(t);
+  osc.stop(t + dur + .05);
+}
+
+function burst(type, freq, peak, dur) {
+  const ctx = audio.context();
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) * peak;
+  const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+  src.buffer = buffer;
+  filter.type = type;
+  filter.frequency.value = freq;
+  src.connect(filter);
+  filter.connect(audio.out);
+  src.onended = () => filter.disconnect();
+  src.start();
+}
+
+const TIMBRES = {
+  gold() { ring(520, .16, .7); ring(1040, .05, .6); },
+  chrome() { burst('bandpass', 3200, .35, .03); ring(1680, .09, .14, { attack: .002 }); },
+  ember() {
+    ring(145, .34, .22, { to: 68, attack: .003 });
+    ring(290, .08, .16, { type: 'triangle', to: 136, attack: .003 }); // слышно на динамике телефона
+    burst('lowpass', 500, .3, .09);
+  }
+};
+
+function chime() {
+  const f = NOTES[Math.floor(Math.random() * NOTES.length)];
+  const level = .032 + Math.random() * .014, tail = 2.4 + Math.random() * .8;
+  ring(f, level, tail);
+  ring(f * 2.756, level * .34, tail * .6);
+  ring(f * 5.4, level * .12, tail * .35);
+}
+
+function schedule() {
+  clearTimeout(furinTimer);
+  furinTimer = setTimeout(() => {
+    if (!live()) return;
+    chime();
+    schedule();
+  }, 9000 + Math.random() * 9000);
+}
+
+function buildWater() {
+  const ctx = audio.context();
+  if (!ctx) return;
+  const gain = (value, to) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g; };
+  const filter = (type, freq, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; return f; };
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < data.length; i++) {
+    last = (last + .02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 3.5;
+  }
+  const drift = data[data.length - 1] - data[0];
+  for (let i = 0; i < data.length; i++) data[i] -= drift * i / data.length; // петля без щелчка
+
+  bed = gain(0, audio.out);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const low = filter('lowpass', 340, .7), swell = gain(.28, bed);
+  src.connect(low);
+  low.connect(swell);
+  const air = filter('bandpass', 1150, .5);
+  src.connect(air);
+  air.connect(gain(.1, bed));
+  for (const [rate, depth, volume] of [[.11, 90, .05], [.063, 50, .035]]) {
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = rate;
+    lfo.connect(gain(depth, low.frequency));
+    lfo.connect(gain(volume, swell.gain));
+    lfo.start();
+  }
+  src.start();
+}
+
+function fade(to, seconds) {
+  if (!bed) return;
+  const t = audio.context().currentTime, p = bed.gain;
+  p.cancelScheduledValues(t);
+  p.setValueAtTime(p.value, t);
+  p.linearRampToValueAtTime(to, t + seconds);
+}
+
+function sync() {
+  clearTimeout(furinTimer);
+  if (!live()) return fade(0, .7);
+  if (!bed) buildWater();
+  fade(1, .7);
+  schedule();
+}
+
+W.onRoomEnter('alliance', () => {
+  inside = true;
+  audio.setAmbientDuck(.1);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+});
+W.onRoomLeave('alliance', () => {
+  inside = false;
+  audio.setAmbientDuck(1);
+  document.removeEventListener('visibilitychange', sync);
+  sync();
+});
+
+const button = document.getElementById('sound-toggle');
+if (button) new MutationObserver(sync).observe(button, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+
+const openCard = api.onOpenItem;
+api.onOpenItem = (item, trigger, wasLit) => {
+  if (!audio.isMuted) TIMBRES[item.sound]?.();
+  openCard?.(item, trigger, wasLit);
+};
+api.onFinale = () => {
+  if (audio.isMuted) return;
+  ring(165, .22, 3.5, { attack: .02 });
+  ring(330, .12, 3.2, { attack: .02 });
+  ring(440, .07, 2.8, { attack: .02 });
+};
 })();
