@@ -159,7 +159,6 @@
 .code-done.is-story .code-frame::after{content:"1080×1920 · СТОРИС";position:absolute;left:4px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font:400 9px var(--mono);letter-spacing:.2em;color:#7fb0f0}
 .code-pass>.code-shine{position:absolute;inset:-10% -40%;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 40%,rgba(236,244,255,.85) 49%,rgba(75,143,232,.95) 54%,transparent 63%);transition:opacity .3s}
 .code-pass.is-touched>.code-shine{opacity:.24}
-.code-pass.is-sweep>.code-shine{animation:codeSweep .9s ease-out}
 .code-pass>.code-vert{position:absolute;right:8px;top:40%;writing-mode:vertical-rl;font:400 10px var(--mono);letter-spacing:.28em;color:rgba(216,226,238,.22)}
 .code-medal{border-color:rgba(75,143,232,.45)}
 .code-star{border-color:rgba(216,226,238,.22);color:rgba(230,237,247,.75)}
@@ -228,7 +227,6 @@ body.in-code #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)
 .wet-d{fill:#9ec0ee}
 .code-pass>.code-shine{background:linear-gradient(115deg,transparent 34%,rgba(220,234,255,.22) 47%,rgba(75,143,232,.2) 56%,transparent 68%);transition:opacity .32s,transform .32s}
 .code-pass.is-touched>.code-shine{opacity:1;transition:opacity .12s}
-.code-pass.is-sweep>.code-shine{animation:codeSweep .9s ease-out .3s}
 .code-done .code-pass{transition:transform .32s var(--ease-silk),width .36s var(--ease-silk),border-color .36s}
 .code-done .code-pass.is-touched{transition:transform .08s linear}
 .code-root .code-hold.is-hit{animation:codeHit 220ms cubic-bezier(.4,0,.3,1)}
@@ -237,3 +235,38 @@ body.in-code #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)
 @keyframes codeHit{0%{transform:scale(1.18)}62%{transform:scale(.94)}100%{transform:scale(1)}}
 @keyframes codeShake{25%{transform:translate(-2.5px,1px)}75%{transform:translate(2.5px,-1px)}}
 @media (prefers-reduced-motion:reduce){.is-slam,.code-root .code-hold.is-hit,.code-pass>.code-shine{animation:none!important}.code-done .code-pass{transition:none}}
+
+/* 2. шкала: непрозрачная, на своём слое */
+.code-root .code-rail,.code-root:not(.is-scrolled) .code-rail{z-index:30;isolation:isolate;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden;background:#04060b}
+.code-root .code-rail::before{content:"";position:absolute;left:0;right:0;top:-2px;height:3px;background:#04060b;pointer-events:none}
+.code-root .code-rail::after,.code-root:not(.is-scrolled) .code-rail::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;opacity:1;pointer-events:none;background:linear-gradient(180deg,#04060b 0%,rgba(4,6,11,0) 100%)}
+.code-root .code-veil{background:#04060b;transition:none}
+/* 3. УСЛОВИЯ без подсветки */
+.code-root .code-more,.code-root .code-more *{-webkit-tap-highlight-color:transparent!important}
+.code-root .code-more{background:transparent;border-radius:0;outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.code-root .code-more:hover,.code-root .code-more:focus,.code-root .code-more:active{background:transparent!important;outline:none!important;box-shadow:none!important;border-radius:0!important;color:#eef4fc}
+.code-root .code-more:active{color:#4b8fe8}
+.code-root .code-more:focus-visible{border-bottom:1px solid rgba(75,143,232,.75)}
+/* 4. удар, уход формы, появление PASS, пробег света */
+.code-root .code-hold.is-complete{box-shadow:inset 0 0 26px rgba(75,143,232,.32),0 0 20px -6px rgba(75,143,232,.6)}
+.code-caption,.code-form,.code-root .code-hold{transition:opacity .28s,transform .28s}
+.is-leaving .code-caption,.is-leaving .code-form,.code-root .is-leaving .code-hold{opacity:0;transform:translate3d(0,-10px,0) scale(.985)}
+.code-root .code-hold.is-hit{animation:codeHit 240ms cubic-bezier(.22,1,.36,1)}
+.is-slam{animation:codeShake 110ms linear .1s 1}
+@keyframes codeHit{0%{transform:scale(1)}32%{transform:scale(1.18)}68%{transform:scale(.93)}100%{transform:scale(1)}}
+.is-entering .code-done>*{animation:none}
+.is-entering .code-done{opacity:0;transform:translate3d(0,14px,0) scale(.985)}
+.is-entering .code-done.is-visible{opacity:1;transform:translate3d(0,0,0) scale(1);transition:opacity .38s,transform .38s var(--ease-silk)}
+.code-pass>.code-pass-sweep{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.code-pass-sweep i{position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,transparent 0%,rgba(75,143,232,.12) 28%,rgba(232,242,255,.38) 50%,rgba(75,143,232,.14) 72%,transparent 100%)}
+.code-pass-sweep.is-sweeping i{animation:codePass 920ms cubic-bezier(.25,.46,.45,.94)}
+@keyframes codePass{from{opacity:1;transform:translate3d(-135%,0,0)}to{opacity:1;transform:translate3d(135%,0,0)}}
+/* 5. наклон: transform карты принадлежит только пальцу */
+.code-done .code-pass{transform:perspective(720px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(var(--tilt-scale,1));transform-origin:center;box-shadow:var(--sx,0px) calc(16px + var(--sy,0px)) 24px -16px rgba(0,0,0,.9);transition:transform .34s cubic-bezier(.22,1,.36,1),box-shadow .34s,width .36s var(--ease-silk),border-color .36s}
+.code-done .code-pass.is-touched{transition:transform 60ms linear}
+@media (prefers-reduced-motion:reduce){
+.code-done .code-pass{transform:none}
+.is-slam,.code-root .code-hold.is-hit,.code-pass-sweep i{animation:none!important}
+.is-entering .code-done{transform:none!important}
+.is-entering .code-done.is-visible{transition:opacity .25s linear!important}
+}
