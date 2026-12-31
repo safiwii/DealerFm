@@ -249,10 +249,47 @@ const roleButtons = ['member', 'guest'].map(r => {
   b.addEventListener('click', () => { role = r; closeSheet(); roleButtons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   roles.append(b); return b;
 });
-form.append(input, roles);
+const nickWrap = el('div', 'code-nickline'), measure = el('span', 'code-nick-measure'), glow = el('span', 'nick-ice-glow');
+measure.setAttribute('aria-hidden', 'true'); glow.setAttribute('aria-hidden', 'true');
+nickWrap.append(input, measure, glow);
+form.append(nickWrap, roles);
+function updateNickGlow() {
+  measure.textContent = input.value;
+  const width = input.value.length ? Math.min(Math.max(measure.offsetWidth + 10, 18), nickWrap.clientWidth) : 0;
+  nickWrap.style.setProperty('--nick-glow-w', `${width}px`);
+  nickWrap.classList.toggle('has-value', input.value.length > 0);
+}
+let kbTimers = [], baseHeight = window.innerHeight;
+const setPad = v => root.style.setProperty('--code-kb-pad', v);
+function clearPad() {
+  if (holding) { kbTimers.push(setTimeout(clearPad, 400)); return; } // не выдёргиваем печать из-под пальца
+  if (document.activeElement !== input) setPad('0px');
+}
+function dropKeyboardRoom() {
+  kbTimers.forEach(clearTimeout); kbTimers = [setTimeout(clearPad, 320)];
+}
+function fitKeyboard() {
+  if (document.activeElement !== input) return;
+  const vv = window.visualViewport, height = vv ? vv.height : window.innerHeight, offset = vv ? vv.offsetTop : 0;
+  baseHeight = Math.max(baseHeight, window.innerHeight);
+  const kb = Math.max(0, baseHeight - height - offset); // Android WebView сжимает и innerHeight
+  setPad(kb > 80 ? `${kb + 120}px` : '0px');
+  const box = nickWrap.getBoundingClientRect(), low = offset + height - 44, high = rail.getBoundingClientRect().bottom + 16;
+  const delta = box.bottom > low ? box.bottom - low : box.top < high ? box.top - high : 0;
+  if (kb > 80 && delta) scroller.scrollBy({ top: delta, behavior: reduced.matches ? 'auto' : 'smooth' });
+}
+function queueFit() {
+  kbTimers.forEach(clearTimeout);
+  kbTimers = [160, 360].map(ms => setTimeout(fitKeyboard, ms));
+}
+input.addEventListener('input', updateNickGlow);
+input.addEventListener('focus', () => { baseHeight = Math.max(baseHeight, window.innerHeight); nickWrap.classList.add('is-focused'); updateNickGlow(); queueFit(); });
+input.addEventListener('blur', () => { nickWrap.classList.remove('is-focused'); dropKeyboardRoom(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (nickWrap.isConnected) updateNickGlow(); });
 function releaseNickFocus() {
   if (document.activeElement === input) input.blur();
   try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (e) { /* нет выделения */ }
+  dropKeyboardRoom();
 }
 roleButtons.forEach(b => ['pointerdown', 'touchstart', 'click'].forEach(n => b.addEventListener(n, releaseNickFocus, { passive: true })));
 input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); releaseNickFocus(); } });
@@ -326,8 +363,14 @@ wet.append(svg('circle', { cx: 64, cy: 64, r: 54, class: 'wet-core' }), svg('pat
 signedBar.append(wet, signedText, el('i'));
 const frame = el('div', 'code-frame'), shine = el('span', 'code-shine'), vert = el('span', 'code-vert', 'd07 · 証');
 shine.setAttribute('aria-hidden', 'true'); vert.setAttribute('aria-hidden', 'true');
-const sweep = el('span', 'code-pass-sweep'); sweep.append(el('i')); sweep.setAttribute('aria-hidden', 'true');
-sweep.addEventListener('animationend', () => sweep.classList.remove('is-sweeping'));
+const sweep = el('span', 'code-pass-sweep'); sweep.setAttribute('aria-hidden', 'true');
+let sweepTimer = 0;
+function stopSweep() { clearTimeout(sweepTimer); sweep.classList.remove('is-sweeping'); }
+function startSweep() {
+  stopSweep(); void sweep.offsetWidth; sweep.classList.add('is-sweeping');
+  sweepTimer = setTimeout(stopSweep, 1300);
+}
+sweep.addEventListener('animationend', stopSweep);
 frame.append(card); done.append(signedBar, frame, actions);
 const unit = v => Math.min(1, Math.max(0, v));
 let tiltRaf = 0, point = null;
@@ -498,14 +541,14 @@ function accept() {
   holding = false; W.audio.holdTension(0);
   const d = new Date(), time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   pass = { nick: cleanNick(input.value), role, time }; accepted = true; savePass(pass);
-  releaseNickFocus(); input.disabled = true;
+  releaseNickFocus(); clearPad(); input.disabled = true;
   holdBtn.classList.add('is-complete'); holdBtn.classList.remove('is-holding'); stopHarmonic();
   W.audio.duckAmbient(true); setTimeout(() => W.audio.duckAmbient(false), 450);
   ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit'); void ritual.offsetWidth;
   ritual.classList.add('is-slam'); holdBtn.classList.add('is-hit');
   boom(); notify(); ripple(holdBtn); later(() => ripple(holdBtn), 110);
   const owner = pass, still = reduced.matches;
-  later(() => ritual.classList.add('is-leaving'), still ? 0 : 360);
+  later(() => ritual.classList.add('is-leaving'), still ? 0 : 460); // пик удара, пауза, затем уход формы
   later(() => {
     if (pass !== owner) return;
     ritual.classList.remove('is-slam'); holdBtn.classList.remove('is-hit');
@@ -514,9 +557,9 @@ function accept() {
     done.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     requestAnimationFrame(() => requestAnimationFrame(() => {
       done.classList.add('is-visible');
-      if (!still) requestAnimationFrame(() => requestAnimationFrame(() => sweep.classList.add('is-sweeping')));
+      if (!still) later(startSweep, 220);
     }));
-  }, still ? 0 : 640);
+  }, still ? 0 : 750);
 }
 function holdFrame(now) {
   const dt = Math.max(0, now - last); last = now; holdRaf = 0;
@@ -546,7 +589,7 @@ holdBtn.addEventListener('click', () => { if (reduced.matches && !accepted) acce
 edit.addEventListener('click', () => {
   pass = null; accepted = false; savePass(null); value = 0; paintArc();
   ritual.classList.remove('is-accepted', 'is-entering', 'is-slam'); holdBtn.classList.remove('is-hit');
-  closeSheet(); dropCache(); input.disabled = false; holdBtn.classList.remove('is-complete');
+  closeSheet(); dropCache(); input.disabled = false; holdBtn.classList.remove('is-complete'); updateNickGlow();
   done.classList.remove('is-visible'); sweep.classList.remove('is-sweeping');
   input.focus({ preventScroll: true });
 });
@@ -594,9 +637,12 @@ function leave() {
   if (!accepted) { value = 0; paintArc(); }
   stopWater(); stopVideo(); closeSheet();
   document.body.classList.remove('in-code');
+  if (window.visualViewport) window.visualViewport.removeEventListener('resize', fitKeyboard);
+  kbTimers.forEach(clearTimeout); kbTimers = []; setPad('0px'); stopSweep();
 }
 W.onRoomEnter('code', () => {
-  leave(); document.body.classList.add('in-code'); playVideo(); avatars(); active = -1; struck.clear();
+  leave(); document.body.classList.add('in-code'); updateNickGlow();
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fitKeyboard); playVideo(); avatars(); active = -1; struck.clear();
   known = W.seals.has(3);
   if (seal && known) arm();
   if (!window.IntersectionObserver) { items.forEach(li => li.classList.add('is-focus')); return; }
