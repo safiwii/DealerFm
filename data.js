@@ -76,25 +76,25 @@ window.DEALER_DATA = {
       note: "Рест до 7 дней - остаёшься в чате. Дольше - временный выход, по возвращении ждём обратно.",
       stamp: "7 ДН · РАЗ В 1,5 МЕС", details: "Инициал на время реста снимать запрещено. Полноценный рест доступен раз в 1,5 месяца.", critical: false }
   ],
-  alliances: [['ares','01','Ares','#c9a24b','#6e1f2a','#efe4c8','#0b0706','shoji-arch','asanoha','冠','gold','bell-arch','Золотой зал, бархатный тон и амбиции на год вперёд.','ЗАЛ|ЗОЛОТО|2026/27',1,24,2,7.4,-1.2,-2.4],
-['cypher','02','Cypher','#d96b27','#2b6b78','#f0dfd1','#090605','ink-slash','diagonal-rain','焔','ember','rising-embers','Слишком горячо для рая - угли, дым и дерзкий бит.','ЖАР|УГЛИ|НОЧЬ',2,29,1,8.6,-3.4,2.1],
-['spectrum','03','Spectrum','#b8bec7','#7a3333','#e6e9ed','#070709','vhs-badge','crt-vinyl','響','chrome','vhs-wave','Помехи старого ТВ, трубка в руке и живой характер.','VHS|ВОЛНА|ИРОНИЯ',1,75,1,8.1,-5.1,2.6],
-['blizzard','04','BLIZZARD','#b84a86','#cdd5e0','#f0e4ec','#090509','editorial-fade','fine-grid-orbits','氷','chrome','glass-bubbles','Хром, стекло и неоновые лепестки посреди ночной вьюги.','Y2K ХРОМ|ЛЁД|ШЁЛК',2,76,2,6.9,-2,-2.2],
-['morukh','05','Morukh','#c2553a','#5b334e','#e5e0dc','#080507','poster','halftone','蝕','ember','airlock-halo','Шипастый нимб, растр и тихая готика закрытого шлюза.','ПОСТЕР|ГОТИКА|AIRLOCK 004',4,50,3,6.2,-.6,1.5],
-['anora','06','Anora','#d6c4b0','#7a5c47','#efe5d8','#0a0807','shoji-browser','corner-marks','艶','gold','lookbook-sphere','Тёплый эспрессо, чистый глянец и журнальная тишина.','ЛЮКС|ГЛЯНЕЦ|ЭСТЕТИКА',3,22,2,7.8,-4.2,1.9],
-['hird','07','Hird','#d49a3a','#3d2817','#f0dfc0','#0a0705','crest-stamp','washi-grain','炉','gold','hearth-breath','Тихий огонь камина, резное золото и вкус старого дома.','ОЧАГ|ВИНТАЖ|ТЕПЛО',5,26,1,9,-2.7,-2],
-['arena','08','Arena','#39b8be','#1c2a2e','#d7f0f2','#050a0c','tactical-badge','coord-grid','陣','chrome','quartz-crack','Камуфляж, бирюзовый кварц и холодный прицел ночного боя.','КИБЕР|КВАРЦ|АРЕНА',3,78,2,6.7,-1.5,-2.7],
-['degum','09','Degum','#5f8a3e','#9e2f2b','#dfe3dc','#070807','grunge-frame','scratches-35mm','闘','ember','film-glitch','Правило подвала, угольная плёнка и вопрос без ответа.','ГРАНЖ|ПОДВАЛ|35ММ',6,23,2,7.1,-5.8,2.8],
-['hazard','10','Hazard','#a8242e','#d0d5dd','#eef0f4','#090506','fan-fade','seigaiha-steel','刃','ember','steel-fan','Две маски, точёная сталь и вспышка кармина в темноте.','СТАЛЬ|КАРМИН|КЛИНОК',7,28,3,5.8,-1.1,-2.5],
-['kendon','11','Kendon','#2f78d8','#dce4ee','#e2ebf6','#060910','chain-badge','blueprint-rim','鎖','chrome','chain-wheel','Цепи, хром, дым и тяжёлый бас ночного проспекта.','ХРОМ|ЦЕПИ|БАС',6,75,3,6.4,-3.9,-1.8],
-['syntra','12','Syntra','#7cc2eb','#dceefa','#e6f3fc','#060b12','frost-shoji','asanoha-ice','雪','chrome','frost-snow','Зимний сон, кристальный лёд и светлый юмор среди сугробов.','ЛЁД|СНЕГ|СОН',5,74,2,7.6,-4.7,2.3],
-['furbo','13','Furbo','#d89b72','#842532','#f4e4d8','#0c0809','editorial-bokeh','bokeh-corners','華','gold','copper-garland','Острый взгляд, медный блеск и подарки под бой часов.','ШИК|МЕДЬ|ОГОНЬКИ',7,74,2,7.2,-2.3,1.7],
+  alliances: [['ares','01','Ares','#c9a24b','#6e1f2a','#efe4c8','#0b0706','shoji-arch','asanoha','冠','gold','bell-arch','Золотой зал, бархатный тон и амбиции на год вперёд.','ЗАЛ|ЗОЛОТО|2026/27',1,20,2,7.4,-1.2,-2.4,0],
+['cypher','02','Cypher','#d96b27','#2b6b78','#f0dfd1','#090605','ink-slash','diagonal-rain','焔','ember','rising-embers','Слишком горячо для рая - угли, дым и дерзкий бит.','ЖАР|УГЛИ|НОЧЬ',2,41,1,8.6,-3.4,2.1,6],
+['spectrum','03','Spectrum','#b8bec7','#7a3333','#e6e9ed','#070709','vhs-badge','crt-vinyl','響','chrome','vhs-wave','Помехи старого ТВ, трубка в руке и живой характер.','VHS|ВОЛНА|ИРОНИЯ',1,72,1,8.1,-5.1,2.6,34],
+['blizzard','04','BLIZZARD','#b84a86','#cdd5e0','#f0e4ec','#090509','editorial-fade','fine-grid-orbits','氷','chrome','glass-bubbles','Хром, стекло и неоновые лепестки посреди ночной вьюги.','Y2K ХРОМ|ЛЁД|ШЁЛК',2,82,2,6.9,-2,-2.2,28],
+['morukh','05','Morukh','#c2553a','#5b334e','#e5e0dc','#080507','poster','halftone','蝕','ember','airlock-halo','Шипастый нимб, растр и тихая готика закрытого шлюза.','ПОСТЕР|ГОТИКА|AIRLOCK 004',4,50,3,6.2,-.6,1.5,10],
+['anora','06','Anora','#d6c4b0','#7a5c47','#efe5d8','#0a0807','shoji-browser','corner-marks','艶','gold','lookbook-sphere','Тёплый эспрессо, чистый глянец и журнальная тишина.','ЛЮКС|ГЛЯНЕЦ|ЭСТЕТИКА',3,19,2,7.8,-4.2,1.9,18],
+['hird','07','Hird','#d49a3a','#3d2817','#f0dfc0','#0a0705','crest-stamp','washi-grain','炉','gold','hearth-breath','Тихий огонь камина, резное золото и вкус старого дома.','ОЧАГ|ВИНТАЖ|ТЕПЛО',5,27,1,9,-2.7,-2,26],
+['arena','08','Arena','#39b8be','#1c2a2e','#d7f0f2','#050a0c','tactical-badge','coord-grid','陣','chrome','quartz-crack','Камуфляж, бирюзовый кварц и холодный прицел ночного боя.','КИБЕР|КВАРЦ|АРЕНА',3,64,2,6.7,-1.5,-2.7,0],
+['degum','09','Degum','#5f8a3e','#9e2f2b','#dfe3dc','#070807','grunge-frame','scratches-35mm','闘','ember','film-glitch','Правило подвала, угольная плёнка и вопрос без ответа.','ГРАНЖ|ПОДВАЛ|35ММ',6,18,2,7.1,-5.8,2.8,4],
+['hazard','10','Hazard','#a8242e','#d0d5dd','#eef0f4','#090506','fan-fade','seigaiha-steel','刃','ember','steel-fan','Две маски, точёная сталь и вспышка кармина в темноте.','СТАЛЬ|КАРМИН|КЛИНОК',7,34,3,5.8,-1.1,-2.5,10],
+['kendon','11','Kendon','#2f78d8','#dce4ee','#e2ebf6','#060910','chain-badge','blueprint-rim','鎖','chrome','chain-wheel','Цепи, хром, дым и тяжёлый бас ночного проспекта.','ХРОМ|ЦЕПИ|БАС',6,66,3,6.4,-3.9,-1.8,36],
+['syntra','12','Syntra','#7cc2eb','#dceefa','#e6f3fc','#060b12','frost-shoji','asanoha-ice','雪','chrome','frost-snow','Зимний сон, кристальный лёд и светлый юмор среди сугробов.','ЛЁД|СНЕГ|СОН',5,78,2,7.6,-4.7,2.3,0],
+['furbo','13','Furbo','#d89b72','#842532','#f4e4d8','#0c0809','editorial-bokeh','bokeh-corners','華','gold','copper-garland','Острый взгляд, медный блеск и подарки под бой часов.','ШИК|МЕДЬ|ОГОНЬКИ',7,79,2,7.2,-2.3,1.7,26],
 ['wang','P·01','WANG','#d8d5ce','#141414','#eceae4','#070708','cartridge-zine','halftone-ink','墨','ember','raw-concrete','Сырой спрей, тушь на бетоне и честное портфолио без глянца.','PORTFOLIO|INK|LIVE'],
 ['cccl','P·02','CCCL','#e2a94b','#3d74c7','#f2e5ce','#110e0b','cartridge-archive','dark-wood','茶','gold','polaroid-archive','Полароиды на тёмном столе: чай, слухи и тёплые сводки.','GOSSIP|TEA|MESSAGES']
-  ].map(([id,index,name,accent,secondary,ink,bg,layout,texture,kanji,sound,artifact,verdict,tags,row,x,depth,duration,delay,tilt]) => ({
+  ].map(([id,index,name,accent,secondary,ink,bg,layout,texture,kanji,sound,artifact,verdict,tags,row,x,depth,duration,delay,tilt,y]) => ({
     id, index, name, type: row ? "house" : "project", status: row ? "ally" : "live", url: "#", avatar: `assets/alliances/${id}.jpg`,
     palette: { accent, secondary, ink, bg }, layout, texture, kanji, sound, artifact, verdict, tags: tags.split("|"),
-    ctaLabel: id === "anora" ? "swipe →" : row ? "КАНАЛ →" : "ПРОЕКТ →", sky: row ? { row, x, depth, duration, delay, tilt } : null
+    ctaLabel: id === "anora" ? "swipe →" : row ? "КАНАЛ →" : "ПРОЕКТ →", sky: row ? { row, x, y, depth, duration, delay, tilt } : null
   })),
   // track: первые 2 - реальный выбор команды (без привязки к конкретной админше),
   // остальные 3 - временный микс 02:14, их легко заменить
