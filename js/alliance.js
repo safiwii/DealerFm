@@ -11,8 +11,9 @@ let lit = new Set(), filter = 'all', mode = 'sky', hits = items;
 try { lit = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
 const nodes = new Map(items.map(i => [i.id, []]));
 const houses = items.filter(i => i.type === 'house'), projects = items.filter(i => i.type === 'project');
-const hay = i => [i.name, i.index, i.index.replace('·', ''), i.kanji, ...i.tags, i.verdict, i.status,
-  i.type === 'house' ? 'дом дома house' : 'проект проекты project'].join('\n').toLowerCase();
+const latin = s => s.toLowerCase().replace(/[аеорсх]/g, ch => 'aeopcx'['аеорсх'.indexOf(ch)]);
+const hay = i => latin([i.name, i.index, i.index.replace('·', ''), i.kanji, ...i.tags, i.verdict, i.status,
+  i.type === 'house' ? 'дом дома house' : 'проект проекты project'].join('\n'));
 
 function release() { input.blur(); try { window.getSelection()?.removeAllRanges(); } catch {} }
 function item(i, cls) {
@@ -25,13 +26,59 @@ function item(i, cls) {
   return b;
 }
 function chochin(i) {
-  const wrap = el('span', 'chochin-wrap'), body = el('span', 'chochin-body'), img = el('img', 'chochin-img');
-  img.alt = '';
-  img.decoding = 'async';
-  img.addEventListener('error', () => { body.classList.add('is-no-tex'); img.remove(); }, { once: true });
-  img.src = 'assets/alliances/chochin-base.png';
-  add(body, img, el('i', 'chochin-tint'), el('i', 'chochin-core'), el('b', 'chochin-kanji', i.kanji));
+  const wrap = el('span', 'chochin-wrap'), body = el('span', 'chochin-body');
+  const off = el('img', 'chochin-img off'), on = el('img', 'chochin-img on');
+  off.alt = on.alt = '';
+  add(body, off, on, el('b', 'chochin-kanji', i.kanji));
   return add(wrap, el('i', 'chochin-bloom'), body);
+}
+// Фонари рисуются один раз в canvas: бумага, рёбра, свеча. Никаких масок при скролле.
+function paintLanterns() {
+  const base = new Image();
+  base.onload = () => {
+    if (!base.naturalWidth || !base.naturalHeight) return;
+    const w = 200, h = Math.round(w * base.naturalHeight / base.naturalWidth);
+    const canvas = el('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(base, 0, 0, w, h);
+    let src;
+    try { src = ctx.getImageData(0, 0, w, h).data; } catch { return; }
+    const out = ctx.createImageData(w, h), queue = [...mount.querySelectorAll('.lantern-slot')];
+    const mix = (a, b, t) => a.map((v, n) => v + (b[n] - v) * t);
+    const unit = v => Math.max(0, Math.min(1, v));
+    const step = () => {
+      const slot = queue.shift();
+      if (!slot) return;
+      const css = getComputedStyle(slot);
+      const color = name => [1, 3, 5].map(n => parseInt(css.getPropertyValue(name).trim().slice(n, n + 2), 16));
+      const glow = color('--glow'), edge = color('--edge'), paper = mix(color('--paper'), glow, .4);
+      const core = mix(glow, [255, 255, 255], .68), dark = [9, 11, 17];
+      for (const lit of [false, true]) {
+        for (let y = 0, p = 0; y < h; y++) {
+          const wood = 1 - unit((y / h - .075) / .04) * unit((.925 - y / h) / .04);
+          for (let x = 0; x < w; x++, p += 4) {
+            const dist = Math.min(1, Math.hypot((x / w - .5) / .5, (y / h - .5) / .4));
+            const light = (src[p] * .3 + src[p + 1] * .59 + src[p + 2] * .11) / 255;
+            const tone = !lit ? mix(paper, dark, .64 + dist * .28)
+              : dist < .55 ? mix(core, paper, dist / .55) : mix(paper, edge, (dist - .55) / .45);
+            const shade = lit ? .5 + light * .65 : .45 + light * .75;
+            for (let c = 0; c < 3; c++) out.data[p + c] = tone[c] * shade * (1 - wood) + src[p + c] * .5 * wood;
+            out.data[p + 3] = src[p + 3];
+          }
+        }
+        ctx.putImageData(out, 0, 0);
+        slot.querySelector(lit ? '.on' : '.off').src = canvas.toDataURL();
+      }
+      slot.style.setProperty('--ratio', `${w} / ${h}`);
+      slot.classList.add('has-sprite');
+      setTimeout(step, 0);
+    };
+    step();
+  };
+  base.src = 'assets/alliances/chochin-base.png';
 }
 function lantern(i) {
   const k = i.sky, b = item(i, 'lantern-slot d' + k.depth);
@@ -99,13 +146,14 @@ const groups = [[`ДОМА · ${houses.length}`, houses], [`ПРОЕКТЫ · ${
 add(empty, el('div', '', 'ТИШИНА В ГАВАНИ · СОВПАДЕНИЙ НЕТ'), btn('', 'СБРОСИТЬ ПОИСК', reset));
 empty.setAttribute('aria-live', 'polite');
 mount.replaceChildren(top, add(el('div', 'al-wrap'), empty, sky, pier, index, lounge));
+paintLanterns();
 
 function updateCounter() {
   const n = items.filter(i => lit.has(i.id)).length;
   count.textContent = `${pad(n)} / ${items.length}`; count.classList.toggle('is-full', n === items.length);
 }
 function apply() {
-  const q = input.value.trim().toLowerCase();
+  const q = latin(input.value.trim());
   hits = items.filter(i => (filter === 'all' || i.type === filter) && hay(i).includes(q));
   items.forEach(i => nodes.get(i.id).forEach(n => {
     const ok = hits.includes(i);
@@ -134,7 +182,7 @@ input.addEventListener('input', apply);
 input.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   release();
-  if (hits.length !== 1) return;
+  if (!hits.length) return;
   const target = nodes.get(hits[0].id)[mode === 'sky' ? 0 : 1];
   // ждём, пока уедет клавиатура, и центрируем в свободной зоне под шапкой
   setTimeout(() => {
@@ -193,10 +241,19 @@ function follow(url) {
   else window.open(u, '_blank', 'noopener');
 }
 
+const VARIANT = {
+  ares: 'poster', anora: 'poster', furbo: 'poster',
+  hird: 'ledger', degum: 'ledger', morukh: 'ledger',
+  kendon: 'pass', hazard: 'pass', spectrum: 'pass', arena: 'pass',
+  syntra: 'arch', blizzard: 'arch', cypher: 'arch',
+  wang: 'ticket', cccl: 'board'
+};
+
 function build(i) {
   const project = i.type === 'project';
   const m = el('div', 'al-modal'), stage = el('div', 'al-card-stage');
   const card = el('article', project ? `al-card is-project ${i.id}` : 'al-card');
+  card.classList.add(`v-${VARIANT[i.id] || 'arch'}`);
   for (const k of ['id', 'layout', 'artifact', 'texture']) card.dataset[k] = i[k];
   for (const k of ['accent', 'secondary', 'ink', 'bg']) card.style.setProperty('--' + k, i.palette[k]);
   card.setAttribute('role', 'dialog');
@@ -233,7 +290,7 @@ function build(i) {
   card.append(head, figure, title, el('p', '', i.verdict), el('small', '', i.tags.join(' · ')),
     button('al-cta', i.ctaLabel, () => follow(i.url)), formats,
     button('al-author', 'by ST★R ↗', () => follow(author)),
-    el('div', 'al-artifact-layer'), el('i', 'al-card-sweep'));
+    el('i', 'al-hanko', i.kanji), el('div', 'al-artifact-layer'), el('i', 'al-card-sweep'));
   stage.append(card);
   m.append(stage);
   m.addEventListener('click', e => { if (e.target === m || e.target === stage) closeModal(); });
@@ -372,13 +429,13 @@ Object.assign(api, {
 });
 })();
 
-/* Звук: вода у пирса, редкий фурин, тембры открытия, колокол 15/15 */
+/* Звук: редкий фурин, тембры открытия, колокол 15/15 */
 (() => {
 'use strict';
 const W = window.DealerWorld, api = window.DealerAlliance, audio = W?.audio;
 if (!audio?.context || !api) return;
 const NOTES = [1174.7, 1318.5, 1568, 1760, 1975.5]; // D6 E6 G6 A6 B6
-let bed = null, furinTimer = 0, inside = false;
+let furinTimer = 0, inside = false;
 const live = () => inside && !document.hidden && !audio.isMuted;
 
 function ring(freq, peak, dur, { type = 'sine', to = freq, attack = .008 } = {}) {
@@ -439,63 +496,14 @@ function schedule() {
   }, 9000 + Math.random() * 9000);
 }
 
-function buildWater() {
-  const ctx = audio.context();
-  if (!ctx) return;
-  const LEVEL = 2.4; // общая громкость воды
-  const gain = (value, to) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g; };
-  const lowpass = (freq, q) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = q; return f; };
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let last = 0, peak = 0;
-  for (let i = 0; i < data.length; i++) {
-    last = (last + .02 * (Math.random() * 2 - 1)) / 1.02;
-    data[i] = last;
-  }
-  const drift = data[data.length - 1] - data[0];
-  for (let i = 0; i < data.length; i++) {
-    data[i] -= drift * i / data.length;
-    peak = Math.max(peak, Math.abs(data[i]));
-  }
-  for (let i = 0; i < data.length; i++) data[i] *= .9 / peak;
-
-  bed = gain(0, audio.out);
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-  const first = lowpass(170, .55), second = lowpass(250, .5);
-  const swell = gain(.0285, gain(LEVEL, bed));
-  src.connect(first);
-  first.connect(second);
-  second.connect(swell);
-  for (const [rate, depth] of [[.09, .011], [.052, .0055]]) { // дыхание .012 - .045
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = rate;
-    lfo.connect(gain(depth, swell.gain));
-    lfo.start();
-  }
-  src.start();
-}
-
-function fade(to, seconds) {
-  if (!bed) return;
-  const t = audio.context().currentTime, p = bed.gain;
-  p.cancelScheduledValues(t);
-  p.setValueAtTime(p.value, t);
-  p.linearRampToValueAtTime(to, t + seconds);
-}
-
 function sync() {
   clearTimeout(furinTimer);
-  if (!live()) return fade(0, .7);
-  if (!bed) buildWater();
-  fade(1, .7);
-  schedule();
+  if (live()) schedule();
 }
 
 W.onRoomEnter('alliance', () => {
   inside = true;
-  audio.setAmbientDuck(.1);
+  audio.setAmbientDuck(.35);
   document.addEventListener('visibilitychange', sync);
   sync();
 });
