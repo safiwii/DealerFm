@@ -240,7 +240,7 @@ function build(i) {
 
   const rest = () => { cancelAnimationFrame(raf); card.style.transform = ''; };
   card.addEventListener('pointermove', e => {
-    if (calm) return;
+    if (calm || e.pointerType === 'touch') return;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const r = card.getBoundingClientRect();
@@ -289,17 +289,18 @@ function open(i, trigger, wasLit) {
   if (calm || !trigger || trigger.classList.contains('al-row')) return show(i);
 
   const r = trigger.getBoundingClientRect(), o = room.getBoundingClientRect();
+  trigger.classList.add('is-flying');
   const flight = trigger.cloneNode(true), ms = wasLit ? 270 : 500;
-  flight.classList.remove('is-match', 'is-solo', 'is-dimmed');
+  flight.classList.remove('is-match', 'is-solo', 'is-dimmed', 'is-flying');
   flight.classList.add('al-flight', 'is-lit');
   flight.tabIndex = -1;
   Object.assign(flight.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   room.append(flight);
-  trigger.classList.add('is-flying');
   const to = `translate3d(${o.width / 2 - (r.left - o.left) - r.width / 2}px, ${o.height / 2 - (r.top - o.top) - r.height / 2}px, 0) scale(1.38)`;
-  flight.animate([{ transform: 'none', opacity: 1 }, { transform: to, opacity: 1, offset: .65 }, { transform: to, opacity: 0 }],
-    { duration: ms, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }).onfinish = () => flight.remove();
-  timer = setTimeout(() => show(i), ms * .6);
+  const flash = `brightness(1.35) drop-shadow(0 0 6px ${trigger.style.getPropertyValue('--accent')})`;
+  flight.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: to, filter: 'brightness(1)', offset: .8 }, { transform: to, filter: flash }],
+    { duration: ms, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+  timer = setTimeout(() => { flight.remove(); show(i); }, ms);
 }
 
 function closeModal(silent) {
@@ -309,22 +310,53 @@ function closeModal(silent) {
   cancelAnimationFrame(raf);
   document.removeEventListener('keydown', keys);
   room.querySelector('.al-flight')?.remove();
-  if (m) { m.classList.remove('is-visible'); setTimeout(() => m.remove(), 220); }
+  const source = opener;
+  opener = null;
+  const restore = () => {
+    if (!modal && !room.classList.contains('is-focus')) {
+      source?.classList.remove('is-flying');
+      source?.focus({ preventScroll: true });
+    }
+  };
   box.classList.remove('is-modal-open');
   room.classList.remove('is-focus');
-  opener?.classList.remove('is-flying');
-  opener?.focus({ preventScroll: true });
-  opener = null;
+  if (!m) restore();
+  else {
+    m.classList.remove('is-visible');
+    setTimeout(() => { m.remove(); restore(); }, 180);
+  }
   if (!finale || !m || silent === true) return;
   finale = false;
   setTimeout(() => {
+    ripple.classList.remove('is-on');
+    void ripple.offsetWidth;
     ripple.classList.add('is-on');
     api.onFinale?.();
     W.toast(`ВСЕ ОГНИ ЗАЖЖЕНЫ · ${api.getItems().length}/${api.getItems().length}`);
-  }, 180);
+  }, 240);
 }
 
 W.onRoomLeave('alliance', () => closeModal(true));
+
+const idle = window.requestIdleCallback, warm = [];
+let warmId = 0;
+W.onRoomEnter('alliance', () => {
+  if (warm.length) return;
+  const load = () => api.getItems().forEach(i => {
+    if (!i.avatar) return;
+    const img = new Image();
+    img.src = i.avatar;
+    warm.push(img);
+  });
+  warmId = idle ? idle(load, { timeout: 2000 }) : setTimeout(load, 400);
+});
+W.onRoomLeave('alliance', () => {
+  if (!warmId) return;
+  if (idle) cancelIdleCallback(warmId);
+  else clearTimeout(warmId);
+  warmId = 0;
+});
+
 Object.assign(api, {
   version: 2,
   onOpenItem: open,
@@ -410,33 +442,36 @@ function schedule() {
 function buildWater() {
   const ctx = audio.context();
   if (!ctx) return;
+  const LEVEL = 2.4; // общая громкость воды
   const gain = (value, to) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g; };
-  const filter = (type, freq, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; return f; };
+  const lowpass = (freq, q) => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = q; return f; };
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let last = 0;
+  let last = 0, peak = 0;
   for (let i = 0; i < data.length; i++) {
     last = (last + .02 * (Math.random() * 2 - 1)) / 1.02;
-    data[i] = last * 3.5;
+    data[i] = last;
   }
   const drift = data[data.length - 1] - data[0];
-  for (let i = 0; i < data.length; i++) data[i] -= drift * i / data.length; // петля без щелчка
+  for (let i = 0; i < data.length; i++) {
+    data[i] -= drift * i / data.length;
+    peak = Math.max(peak, Math.abs(data[i]));
+  }
+  for (let i = 0; i < data.length; i++) data[i] *= .9 / peak;
 
   bed = gain(0, audio.out);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.loop = true;
-  const low = filter('lowpass', 340, .7), swell = gain(.28, bed);
-  src.connect(low);
-  low.connect(swell);
-  const air = filter('bandpass', 1150, .5);
-  src.connect(air);
-  air.connect(gain(.1, bed));
-  for (const [rate, depth, volume] of [[.11, 90, .05], [.063, 50, .035]]) {
+  const first = lowpass(170, .55), second = lowpass(250, .5);
+  const swell = gain(.0285, gain(LEVEL, bed));
+  src.connect(first);
+  first.connect(second);
+  second.connect(swell);
+  for (const [rate, depth] of [[.09, .011], [.052, .0055]]) { // дыхание .012 - .045
     const lfo = ctx.createOscillator();
     lfo.frequency.value = rate;
-    lfo.connect(gain(depth, low.frequency));
-    lfo.connect(gain(volume, swell.gain));
+    lfo.connect(gain(depth, swell.gain));
     lfo.start();
   }
   src.start();
@@ -472,7 +507,14 @@ W.onRoomLeave('alliance', () => {
 });
 
 const button = document.getElementById('sound-toggle');
-if (button) new MutationObserver(sync).observe(button, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+if (button) {
+  button.addEventListener('click', () => {
+    if (!inside) return;
+    const ctx = audio.context();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  });
+  new MutationObserver(sync).observe(button, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+}
 
 const openCard = api.onOpenItem;
 api.onOpenItem = (item, trigger, wasLit) => {
