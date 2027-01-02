@@ -175,8 +175,11 @@ function numeralArt(roman, i) {
   [[0, .16], [.42, .05], [.82, 0]].forEach(([offset, a]) => wet.append(svg('stop', { offset, 'stop-color': '#d8e2ee', 'stop-opacity': a })));
   const word = fill => { const t = svg('text', { x: 100, y: 100, 'text-anchor': 'middle', fill }); t.textContent = roman; return t; };
   const mirror = svg('g', { transform: 'translate(0 178) scale(1 -.78)' });
-  mirror.append(word(`url(#codeWet${i})`)); defs.append(wet);
-  art.append(defs, word('rgba(216,226,238,.22)'), mirror, svg('path', { d: 'M34 100.5H166', class: 'code-waterline' }));
+  mirror.append(word(`url(#codeWet${i})`));
+  const ink = svg('linearGradient', { id: `codeInk${i}`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 6, x2: 0, y2: 104 });
+  ink.append(svg('stop', { offset: 0, 'stop-color': '#e6edf7', 'stop-opacity': .26 }), svg('stop', { offset: 1, 'stop-color': '#7cc4ff', 'stop-opacity': .04 }));
+  defs.append(wet, ink);
+  art.append(defs, word(`url(#codeInk${i})`), mirror, svg('path', { d: 'M34 100.5H166', class: 'code-waterline' }));
   return art;
 }
 
@@ -187,7 +190,7 @@ rules.forEach((r, i) => {
   const body = el('div', 'code-body'), meta = el('p', 'code-meta'), kanji = el('span', 'code-kanji', r.kanji);
   kanji.setAttribute('aria-hidden', 'true');
   meta.append(kanji, el('span', 'code-dash'), el('span', 'code-stamp', r.stamp));
-  body.append(meta, el('h3', 'code-name', r.title), el('p', 'code-note', r.note));
+  body.append(meta, el('h3', 'code-name', r.title), el('p', 'code-note', r.note), el('span', 'code-read', `ПРОЧТЕНО · ${r.roman}`));
   if (r.verdict) body.append(el('p', 'code-verdict', r.verdict));
   if (r.details) {
     const toggle = button('code-more', 'УСЛОВИЯ'), panel = el('div', 'code-details'), inner = el('div');
@@ -198,6 +201,7 @@ rules.forEach((r, i) => {
     toggle.addEventListener('click', () => {
       const open = !panel.classList.contains('is-open');
       panel.classList.toggle('is-open', open);
+      li.classList.remove('is-open'); void li.offsetWidth; li.classList.toggle('is-open', open);
       toggle.setAttribute('aria-expanded', String(open)); panel.setAttribute('aria-hidden', String(!open));
       sfx('drop');
     });
@@ -315,9 +319,10 @@ const done = el('div', 'code-done'), card = el('div', 'code-pass');
 const actions = el('div', 'code-actions'), formats = el('div', 'code-roles'), row = el('div', 'code-row');
 const saveBtn = button('code-save', 'СОХРАНИТЬ PASS'), shareBtn = button('code-share', 'ПОДЕЛИТЬСЯ'), edit = button('code-edit', 'ИЗМЕНИТЬ НИК');
 let format = 1350;
-const formatButtons = [['4:5 · ПОСТ', 1350], ['9:16 · СТОРИС', 1920]].map(([label, height]) => {
+const formatButtons = [['4:5', 1350], ['9:16', 1920]].map(([label, height]) => {
   const b = button('code-role', label);
   b.setAttribute('aria-pressed', String(height === format));
+  b.setAttribute('aria-label', height === 1350 ? 'Формат 4:5, пост' : 'Формат 9:16, сторис');
   b.addEventListener('click', () => setFormat(height));
   formats.append(b); return [b, height];
 });
@@ -371,6 +376,9 @@ function startSweep() {
   sweepTimer = setTimeout(stopSweep, 1300);
 }
 sweep.addEventListener('animationend', stopSweep);
+const passInView = window.IntersectionObserver ? new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) { passInView.disconnect(); startSweep(); }
+}, { threshold: .6 }) : null;
 frame.append(card); done.append(signedBar, frame, actions);
 const unit = v => Math.min(1, Math.max(0, v));
 let tiltRaf = 0, point = null;
@@ -423,14 +431,14 @@ function buildCard() {
   top.append(pair('DEALER FAMILY', 'EST. 07.07.2022'), medal);
   mid.append(el('p', 'code-nick', shownName()), el('p', 'code-pass-line', statusLine()), el('p', 'code-pass-line', passNo()));
   foot.append(pair('印 · КОДЕКС ПОДПИСАН', edition), el('span', 'code-star', 'ST★R'));
-  card.textContent = ''; card.append(silhouette, top, mid, foot, vert, shine, sweep);
+  card.textContent = ''; card.append(silhouette, top, mid, foot, vert, el('span', 'code-edge'), shine, sweep);
 }
 const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 function drawPass(height, avatar) {
   const c = el('canvas'), g = c.getContext('2d'), w = 1080;
   c.width = w; c.height = height;
   const bg = g.createLinearGradient(0, 0, w, height);
-  bg.addColorStop(0, '#0d1522'); bg.addColorStop(.62, '#04060b'); g.fillStyle = bg; g.fillRect(0, 0, w, height);
+  bg.addColorStop(0, '#0d1522'); bg.addColorStop(.62, '#030509'); g.fillStyle = bg; g.fillRect(0, 0, w, height);
   const cover = (cx, cy, bw, bh) => {
     const s = Math.max(bw / avatar.width, bh / avatar.height);
     g.drawImage(avatar, cx - avatar.width * s / 2, cy - avatar.height * s / 2, avatar.width * s, avatar.height * s);
@@ -444,6 +452,12 @@ function drawPass(height, avatar) {
   const text = (t, y, font, color = '#e6edf7', max = w - 160) => { g.font = font; g.fillStyle = color; g.fillText(t, 80, y, max); };
   const mono = size => `400 ${size}px "JetBrains Mono", monospace`, pale = '#a2c2e8';
   text('DEALER FAMILY · EST. 07.07.2022', 150, mono(30), pale, 760);
+  const plate = g.createLinearGradient(0, height - 560, 0, height - 190);
+  [[0, 0], [.24, .82], [.82, .82], [1, 0]].forEach(([at, a]) => plate.addColorStop(at, `rgba(3,5,9,${a})`));
+  g.fillStyle = plate; g.fillRect(38, height - 560, w - 76, 370);
+  g.fillStyle = 'rgba(216,226,238,.3)';
+  for (let y = 260; y < height - 250; y += 24) g.fillRect(52, y, 5, 9);
+  g.save(); g.setLineDash([9, 9]); g.strokeStyle = 'rgba(216,226,238,.3)'; g.beginPath(); g.moveTo(80, height - 180); g.lineTo(w - 80, height - 180); g.stroke(); g.restore();
   text(shownName(), height - 390, '700 84px Unbounded, sans-serif', '#e6edf7', w - 240);
   text(statusLine(), height - 300, mono(38), pale);
   text(passNo(), height - 240, mono(38), pale);
@@ -526,7 +540,7 @@ function showAccepted() {
   value = 1; paintArc(); buildCard();
   signedText.textContent = `КОДЕКС ПОДПИСАН · ${pass.time}`;
   shareBtn.hidden = !canShareFiles(); if (inRoom()) render(format).catch(() => {});
-  ritual.classList.add('is-accepted');
+  ritual.classList.add('is-accepted'); items.forEach(li => li.classList.add('is-read'));
   if (zone && !known) zone.classList.add('is-hinting');
 }
 function heavy() {
@@ -612,7 +626,7 @@ document.addEventListener('click', e => { // после core.js: свой тос
 }, true);
 
 /* ---------- фокус правила ---------- */
-let observer = null, active = -1;
+let observer = null, seenObserver = null, active = -1;
 const struck = new Map();
 function focusRule(i) {
   if (i === active) return;
@@ -632,13 +646,14 @@ function focusRule(i) {
 function leave() {
   if (observer) observer.disconnect();
   observer = null;
+  if (seenObserver) seenObserver.disconnect();
   timers.forEach(clearTimeout); timers.clear();
   release(); cancelAnimationFrame(holdRaf); holdRaf = 0;
   if (!accepted) { value = 0; paintArc(); }
   stopWater(); stopVideo(); closeSheet();
   document.body.classList.remove('in-code');
   if (window.visualViewport) window.visualViewport.removeEventListener('resize', fitKeyboard);
-  kbTimers.forEach(clearTimeout); kbTimers = []; setPad('0px'); stopSweep();
+  kbTimers.forEach(clearTimeout); kbTimers = []; setPad('0px'); stopSweep(); if (passInView) passInView.disconnect();
 }
 W.onRoomEnter('code', () => {
   leave(); document.body.classList.add('in-code'); updateNickGlow();
@@ -651,9 +666,19 @@ W.onRoomEnter('code', () => {
     if (entry.isIntersecting && inRoom() && scroller.scrollTop > 24) focusRule(Number(entry.target.dataset.i));
   }), { root: scroller, rootMargin: `-${Math.round(lineAt)}px 0px -${Math.max(0, Math.round(scroller.clientHeight - lineAt - 2))}px 0px` });
   items.forEach(li => observer.observe(li));
+  // прочтение считаем по тому, что реально на экране, а не по линии фокуса шкалы
+  seenObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+    const li = entry.target;
+    li.dataset.vis = entry.intersectionRatio >= .7 ? '1' : '';
+    if (!li.dataset.vis || !inRoom()) return;
+    if (li.classList.contains('is-critical')) li.classList.add('is-ember'); // пульс кромки один раз
+    later(() => { if (li.dataset.vis && inRoom()) li.classList.add('is-read'); }, 1300);
+  }), { root: scroller, threshold: [0, .7] });
+  items.forEach(li => seenObserver.observe(li));
   scroller.scrollTop = 0; root.classList.remove('is-scrolled'); focusRule(0);
   ritual.classList.remove('is-leaving', 'is-slam', 'is-entering'); holdBtn.classList.remove('is-hit');
   if (accepted) showAccepted();
+  if (accepted && passInView && !reduced.matches) passInView.observe(card);
 });
 W.onRoomLeave('code', leave);
 scroller.addEventListener('scroll', () => {
